@@ -24,3 +24,7 @@ La trayectoria no se regenera para cambiar el almacenamiento ni para crear inter
 El ZIP es transporte, no dato constitutivo. El runner puede descargar un ZIP desde una URL autorizada (por ejemplo Google Drive), verificar su tamaño y SHA-256 esperado, validar inventario y rutas, extraer temporalmente, verificar cada hash, publicar solo archivos finales con un commit sin force y comprobar el árbol publicado. Nunca registrar el ZIP en Git. Para esta migración se crea el ZIP selectivo temporal directamente desde el corte público fijado de kipu-lab, sin intermediario Drive; se verifica la equivalencia de los objetos Git y SHA-256. No se modifica el origen.
 
 No almacenar credenciales en este repositorio público.
+
+## Primera interfaz comercial
+
+`index.html` es la primera UI; `ui/` contiene su presentación y adaptador local, `kipu/` el runtime real de reconocimiento. Se sirve mediante GitHub Pages y lee solamente `trayectoria.k5b` e `imagenes/` por rutas relativas al sitio. Conserva el corte reconocido en IndexedDB, verifica el prefijo inicial y el contenido de las imágenes por SHA-256. La UI no escribe la trayectoria, ni depende operativamente de kipu-lab. Sin service worker no garantiza arranque en frío offline. Las siguientes interfaces pueden desarrollarse de forma independiente.
