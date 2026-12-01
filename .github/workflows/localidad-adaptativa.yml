@@ -1,0 +1,37 @@
+name: Kobalt · localidad adaptativa
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experimentos/localidad-adaptativa/**'
+      - '.github/workflows/localidad-adaptativa.yml'
+permissions:
+  contents: write
+concurrency:
+  group: localidad-adaptativa
+  cancel-in-progress: false
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extender topología mediante API
+        run: node experimentos/localidad-adaptativa/extender.cjs
+      - name: Preparar Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
+      - name: Probar adaptación, reconexión y localidad
+        run: node experimentos/localidad-adaptativa/prueba.cjs
+      - name: Publicar extensión verificada
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add laboratorio-topologia-estricta/topologia.k5b laboratorio-topologia-estricta/materiales/
+          git commit -m "Extender topología con localidad automática adaptativa"
+          git push origin HEAD:main
