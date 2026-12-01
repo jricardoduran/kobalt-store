@@ -1,0 +1,45 @@
+name: Kobalt · piloto topológico
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experimentos/topologia/**'
+      - '.github/workflows/topologia-piloto.yml'
+permissions:
+  contents: write
+concurrency:
+  group: piloto-topologia
+  cancel-in-progress: false
+jobs:
+  piloto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Constituir topología real
+        run: node experimentos/topologia/generar.cjs
+      - name: Preparar navegador
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Probar localidad y reapertura real
+        run: node experimentos/topologia/prueba.cjs
+      - name: Retirar material exclusivo de la prueba
+        run: node -e "const fs=require('fs');const x=require('./.topologia-prueba/datos.json');fs.unlinkSync('laboratorio-topologia/materiales/'+x.newHash)"
+      - name: Paquete del piloto
+        uses: actions/upload-artifact@v4
+        with:
+          name: kobalt-topologia-piloto
+          path: laboratorio-topologia/
+      - name: Publicar piloto verificado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          test ! -e /tmp/unused
+          git add laboratorio-topologia/
+          git commit -m "Publicar piloto topológico 0.1 verificado"
+          git push origin HEAD:main
