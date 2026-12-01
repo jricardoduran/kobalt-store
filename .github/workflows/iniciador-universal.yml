@@ -7,7 +7,7 @@ on:
       - 'experimentos/iniciador-universal/**'
       - '.github/workflows/iniciador-universal.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   probar:
     runs-on: ubuntu-latest
@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Extender Medusa mediante API
+        run: node experimentos/iniciador-universal/extender-medusa.cjs
       - name: Generar iniciador
         run: node experimentos/iniciador-universal/generar.cjs entrega
       - name: Chromium
@@ -27,6 +29,13 @@ jobs:
         run: node experimentos/iniciador-universal/prueba.cjs entrega
       - uses: actions/upload-artifact@v4
         with:
-          name: Kobalt_App_Iniciador_Universal
+          name: Kobalt_App_Iniciador_Universal_0.2
           path: entrega/
           include-hidden-files: true
+      - name: Publicar únicamente extensión verificada
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add afiliados/medusa/topologia.k5b afiliados/medusa/materiales/ laboratorio-topologia-estricta/materiales/
+          git commit -m "Constituir resolución de adquisición en topología Medusa"
+          git push origin HEAD:main

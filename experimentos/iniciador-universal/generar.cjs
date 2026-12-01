@@ -7,7 +7,19 @@ const a=source.indexOf('<script>')+8,b=source.lastIndexOf('</script>');assert(a>
 function rep(a,b){assert(js.includes(a),a);js=js.replace(a,b)}
 // El mismo reconocedor y núcleo; la única decisión adicional es el nombre de la organización.
 rep("const base=new URL('./',typeof document!=='undefined'?document.currentScript?.src||location.href:location.href);\n const scope=base.pathname.includes('/app/')?base.pathname.split('/app/')[0]+'/':base.pathname;","const scope='/@'+Registro.id+'/';");
-rep("const RAIZ=new URL('https://raw.githubusercontent.com/jricardoduran/kobalt-store/main/afiliados/medusa/topologia.k5b');\nconst BASE=new URL('../../laboratorio-topologia-estricta/',RAIZ),dec=new TextDecoder(),exactos=new URL('materiales/',BASE),visuales=new URL('materiales/',RAIZ);","let RAIZ,BASE,exactos,visuales;const dec=new TextDecoder();");
+rep("const RAIZ=new URL('https://raw.githubusercontent.com/jricardoduran/kobalt-store/main/afiliados/medusa/topologia.k5b');\nconst BASE=new URL('../../laboratorio-topologia-estricta/',RAIZ),dec=new TextDecoder(),exactos=new URL('materiales/',BASE),visuales=new URL('materiales/',RAIZ);","let RAIZ,BASE,exactos,visuales,legacyBase;const dec=new TextDecoder();");
+// La política exacta de adquisición se alcanza primero desde la propia raíz.
+// El campo base histórico del registro solo permite abrir cortes locales 0.1.
+rep("const p=await exacto(t.fuente),f=JSON.parse(dec.decode(p.bytes)),c=f.trayectorias?.[t.comercio.trajectory];",String.raw`const localPolicy=new URL('materiales/',RAIZ);
+ let p;try{p=await exacto(t.fuente,localPolicy)}catch(e){if(!legacyBase)throw e;p=await exacto(t.fuente,new URL('materiales/',legacyBase))}
+ const f=JSON.parse(dec.decode(p.bytes)),c=f.trayectorias?.[t.comercio.trajectory];
+ const base=new URL(f.base??legacyBase??'./',RAIZ);
+ if(base.origin!==RAIZ.origin||base.protocol!=='https:'||base.username||base.password||base.search||base.hash||!base.pathname.endsWith('/'))throw Error('Base topológica inválida');
+ const comunes=new URL('materiales/',base);`);
+rep("new URL(r,BASE);if(u.protocol","new URL(r,base);if(u.protocol");
+rep("js=await exacto(t.ui[1]);","js=await exacto(t.ui[1],comunes);");
+rep("return {html:html.bytes,js:js.bytes,nuevos:","return {base,comunes,html:html.bytes,js:js.bytes,nuevos:");
+rep("const t=old.t,m=await preparar(t);","const t=old.t,m=await preparar(t);BASE=m.base;exactos=m.comunes;");
 rep("const recibir=async url=>{const r=await fetch","const recibir=async url=>{if(navigator.onLine===false)throw Error('Sin conexión');const r=await fetch");
 rep("if('serviceWorker' in navigator)navigator.serviceWorker.register('resolvedor.js',{scope:'./'}).catch(()=>{});","// El resolvedor universal se registra una sola vez desde la raíz del dominio.");
 rep("ejecutar().catch(e=>estado('No se pudo abrir la localidad: '+e.message));",String.raw`async function iniciarUniversal(){
@@ -15,7 +27,7 @@ rep("ejecutar().catch(e=>estado('No se pudo abrir la localidad: '+e.message));",
  if(Registro.id===null){estado('Ruta no reconocida. Regresa al inicio.');return}
  if(!Registro.id){await Registro.portada();return}
  const r=await Registro.elegir();document.getElementById('introTitulo').textContent=r.nombre;document.getElementById('introTexto').textContent='Abriendo tu tienda…';document.getElementById('organizaciones').hidden=true;
- RAIZ=new URL(r.topologia);BASE=new URL(r.base);exactos=new URL('materiales/',BASE);visuales=new URL('materiales/',RAIZ);
+ RAIZ=new URL(r.topologia);legacyBase=r.base;BASE=new URL('./',RAIZ);exactos=new URL('materiales/',BASE);visuales=exactos;
  await ejecutar();
 }
 iniciarUniversal().catch(e=>estado('No se pudo abrir la organización: '+e.message));`);

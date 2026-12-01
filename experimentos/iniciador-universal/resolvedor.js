@@ -1,5 +1,5 @@
 'use strict';
-// Un único resolvedor físico de entrada. No conoce las raíces ni el registro.
+// Entrada universal 0.2. Cambio de versión activa la adquisición de la nueva semilla al instalar.
 const entry=new URL('/index.html',self.location.origin);
 function db(){return new Promise((ok,no)=>{const r=indexedDB.open('kobalt-app-entrada',1);r.onupgradeneeded=()=>r.result.createObjectStore('entrada');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function op(mode,fn){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('entrada',mode),r=fn(t.objectStore('entrada'));t.oncomplete=()=>{d.close();ok(r.result)};t.onabort=t.onerror=()=>{d.close();no(t.error)}})}
