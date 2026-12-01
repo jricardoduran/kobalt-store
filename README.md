@@ -1,0 +1,26 @@
+# Kobalt Store
+
+Comercio independiente de sus interfaces. La trayectoria K5B es el material de continuidad; los recursos gráficos se identifican por contenido.
+
+## Organización
+
+- `trayectoria.k5b`: trayectoria comercial 05, con precios y categorías.
+- `imagenes/`: archivos WebP originales, nombrados `kobalt_<SHA256>.webp`. El nombre permite verificar el contenido sin una firma ni autoridad externa.
+- `README.md`: decisiones de organización y protocolo de trabajo, ampliables según necesidad.
+- `.github/workflows/transferencia-inicial.yml`: mecanismo de migración, no componente constitutivo del comercio.
+
+## Corte inicial
+
+Origen: [kipu-lab, corte fijo](https://github.com/jricardoduran/kipu-lab/tree/ccb55efadef9604ecff323d92d3900fac85b4de4).
+Trayectoria: 983065 bytes, SHA-256 `7de89375bb88cf3be8f9a6152937241d0b85f2d3a752a80cb0a26268ea70dc2d`.
+Imágenes: 1650 archivos, 132664180 bytes, 2004 referencias documentadas en el origen.
+
+## Reglas
+
+La trayectoria no se regenera para cambiar el almacenamiento ni para crear interfaces. La continuidad se preserva por extensión de la historia lógica y verificación del prefijo. Las interfaces son reemplazables y pueden ser desarrolladas independientemente; deben reconocer el material y seguir un diseño local-first. No se incorpora JSON comercial paralelo ni se inventan valores ausentes. Este corte conserva datos históricos; la disponibilidad comercial actual no se presupone.
+
+## Transferencias masivas
+
+El ZIP es transporte, no dato constitutivo. El runner puede descargar un ZIP desde una URL autorizada (por ejemplo Google Drive), verificar su tamaño y SHA-256 esperado, validar inventario y rutas, extraer temporalmente, verificar cada hash, publicar solo archivos finales con un commit sin force y comprobar el árbol publicado. Nunca registrar el ZIP en Git. Para esta migración se crea el ZIP selectivo temporal directamente desde el corte público fijado de kipu-lab, sin intermediario Drive; se verifica la equivalencia de los objetos Git y SHA-256. No se modifica el origen.
+
+No almacenar credenciales en este repositorio público.
