@@ -21,3 +21,6 @@ body{background:radial-gradient(60rem 40rem at 95% -10%,#8b5cf610,transparent 70
 @media(max-width:720px){.header-inner{grid-template-columns:auto minmax(0,1fr) auto auto}.header-inner #themeMode{grid-column:auto;font-size:0;padding:9px;min-width:35px;min-height:38px}.header-inner #themeMode::before{content:'◐';font-size:18px}.header-inner #configuracion{min-width:36px;padding:9px}.header-inner #configuracion svg{width:18px;height:18px}.header-inner .brand{font-size:13px}.header-inner .brand strong{font-size:8px}}
 
 @media(max-width:720px){#suggestions{max-height:40vh}}
+
+/* Posiciones explícitas: la antigua búsqueda tenía order:3 para una cabecera de dos filas. */
+@media(max-width:720px){.header-inner{grid-template-columns:auto minmax(0,1fr) 38px 38px;grid-template-rows:auto;justify-content:stretch;align-items:center;gap:6px}.header-inner>.brand{grid-column:1;grid-row:1;order:0}.header-inner>.searchbox{grid-column:2;grid-row:1;order:0;margin:0;width:100%;min-width:0;max-width:100%}.header-inner>#configuracion{grid-column:3;grid-row:1;order:0}.header-inner>#themeMode{grid-column:4;grid-row:1;order:0}.header-inner>#configuracion,.header-inner>#themeMode{position:static;justify-content:center;box-sizing:border-box;width:38px;min-width:38px;max-width:38px;padding:0;height:38px;margin:0}}
