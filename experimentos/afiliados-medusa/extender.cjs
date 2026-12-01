@@ -35,7 +35,7 @@ const open=async b=>{const st=N.memoria();await N.restaurar(st,new Uint8Array(b)
  rep('</style></head>',css+'\n</style></head>');assert(!/data:image|<script|<link rel="stylesheet"/i.test(html));
  const H=hash(Buffer.from(html));fs.writeFileSync(path.join(mat,H),html);
  // Génesis independiente, mismo perfil posicional; no copiar binario comercial, JS, imágenes ni paquetes.
- const t=R.conectar(N,A,N.memoria()),asign=(tabla,entidad,d)=>({tabla,entidad,dimension:'r',valor:T.codificar(d)});
+ const t=R.conectar(N,A,N.memoria()),asign=(tabla,entidad,d)=>({tabla,entidad:String(entidad),dimension:'r',valor:T.codificar(d)});
  await t.api.asignar([asign('Raiz',0,E.q(1,'all')),asign('Raiz',1,E.q(2,'last')),asign('Raiz',2,E.q(3,'last')),asign('Raiz',3,E.q(4,'all')),asign('Realizacion',0,{emit:H}),asign('Realizacion',1,{emit:J}),asign('Comercio',0,old.comercio),asign('Adquisicion',0,{emit:F}),...packs.map((h,i)=>asign('Paquetes',i,{emit:h}))],'genesis-medusa');
  const bytes=Buffer.from(await t.exportar()),next=await E.abrir(await open(bytes));assert.deepEqual(Array.from(next.ui),[H,J]);assert.equal(next.fuente,F);assert.equal(next.comercio.trajectory,old.comercio.trajectory);assert.deepEqual(Array.from(await next.query(E.at(0,3)),x=>x.emit),packs);
  fs.writeFileSync(path.join(out,'topologia.k5b'),bytes);
