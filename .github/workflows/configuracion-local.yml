@@ -1,0 +1,37 @@
+name: Kobalt · configuración local
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experimentos/configuracion-local/**'
+      - '.github/workflows/configuracion-local.yml'
+permissions:
+  contents: write
+concurrency:
+  group: configuracion-local
+  cancel-in-progress: false
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extender topología mediante API
+        run: node experimentos/configuracion-local/extender.cjs
+      - name: Preparar Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
+      - name: Probar área restringida y localidad
+        run: node experimentos/configuracion-local/prueba.cjs
+      - name: Publicar extensión verificada
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add laboratorio-topologia-estricta/topologia.k5b laboratorio-topologia-estricta/materiales/
+          git commit -m "Extender topología con configuración local"
+          git push origin HEAD:main
