@@ -43,6 +43,22 @@ jobs:
               if(mode==='completo'){assert(responses.some(x=>x.url===origin+'/completo/trayectoria.k5b'&&x.status===200));assert(!responses.some(x=>x.url.startsWith(raw)));}
               else{assert(responses.some(x=>x.url===raw+'trayectoria.k5b'&&x.status===200));assert(responses.some(x=>x.url.startsWith(raw+'imagenes/')&&x.status===200));}
               await p.locator('#individual').click();await p.locator('#products .view-btn').first().click();assert(await p.locator('#detailDialog').isVisible());await p.locator('#closeDetail').click();assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+              // Búsqueda sobre la geometría real. Comparar con el resultado matemático independiente.
+              const search=await p.evaluate(async()=>{const d=await KipuSource.local(),cats=new Map(d.categories.map(c=>[c.posicion,c.nombre]));return d.products.filter(x=>x.tipoOrigen!=='variable_parent').map(x=>({pos:x.posicion,fields:[x.nombre,x.sku,x.entidad,String(x.posicion),(x.categorias||[]).map(i=>cats.get(i)).filter(Boolean).join(' · ')].map(KipuGrupos.normalizar)}));});
+              const query='ventilador recargable',terms=query.split(' '),score=x=>terms.filter(t=>x.fields.some(f=>f.includes(t))).length;
+              const expected=search.filter(x=>score(x)>0).sort((a,b)=>score(b)-score(a)||a.pos-b.pos);
+              assert(expected.some(x=>score(x)===2),'Debe existir una intersección real');assert(expected.some(x=>score(x)===1),'Debe existir coincidencia parcial real');
+              const ids=()=>p.locator('#products .product-card').evaluateAll(xs=>xs.map(x=>Number(x.dataset.product)));
+              await p.locator('#search').fill(query);assert.deepEqual(await ids(),expected.slice(0,40).map(x=>x.pos));
+              assert.equal(await p.locator('#resultCount').innerText(),new Intl.NumberFormat('es-CO').format(expected.length)+' productos');
+              await p.locator('#search').fill('RECARGÁBLE, ventilador ventilador');assert.deepEqual(await ids(),expected.slice(0,40).map(x=>x.pos));
+              await p.locator('#grouped').click();const lookup=new Map(search.map(x=>[x.pos,x]));const grouped=await ids();assert(grouped.length>0);for(let i=1;i<grouped.length;i++)assert(score(lookup.get(grouped[i-1]))>=score(lookup.get(grouped[i])));
+              await p.locator('#sort').selectOption('low');const sorted=await ids();for(let i=1;i<sorted.length;i++)assert(score(lookup.get(sorted[i-1]))>=score(lookup.get(sorted[i])));
+              await p.locator('#individual').click();await p.locator('#sort').selectOption('position');
+              await p.locator('#search').fill('ventilador');const single=search.filter(x=>x.fields.some(f=>f.includes('ventilador'))).sort((a,b)=>a.pos-b.pos);assert.deepEqual(await ids(),single.slice(0,40).map(x=>x.pos));
+              await p.locator('#search').fill('zzznoproducxxxx');assert.equal((await ids()).length,0);assert(await p.locator('#empty').isVisible());
+              await p.locator('#search').fill('');assert((await ids()).length>0);
+              console.log('BUSQUEDA OK '+mode+': '+expected.filter(x=>score(x)===2).length+' completas, '+expected.filter(x=>score(x)===1).length+' parciales; orden, tildes, duplicados, grupos, precio, palabra única y sin resultados');
               // El HTML sigue disponible; el material comercial ya reconocido no requiere red.
               await c.route('**/trayectoria.k5b',r=>r.abort());await c.route('**/imagenes/**',r=>r.abort());await p.reload();await p.locator('#products .product-card').first().waitFor({timeout:90000});
               await p.waitForFunction(()=>[...document.querySelectorAll('img')].some(i=>i.dataset.photoState==='indexeddb'&&i.naturalWidth>0),null,{timeout:60000});assert.deepEqual(errors,[]);
