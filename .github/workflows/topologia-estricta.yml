@@ -1,0 +1,45 @@
+name: Kobalt · topología estricta
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experimentos/topologia-estricta/**'
+      - '.github/workflows/topologia-estricta.yml'
+permissions:
+  contents: write
+concurrency:
+  group: topologia-estricta
+  cancel-in-progress: false
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Constituir y verificar contrato estricto
+        run: node experimentos/topologia-estricta/generar.cjs
+      - name: Preparar Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
+      - name: Verificar localidad, portabilidad y actualización
+        run: node experimentos/topologia-estricta/prueba.cjs
+      - name: Retirar material experimental
+        run: node -e "const f=require('./.estricta-prueba/datos.json');require('fs').unlinkSync('laboratorio-topologia-estricta/materiales/'+f.newHash)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iniciador-topologico-estricto
+          path: |
+            laboratorio-topologia-estricta/index.html
+            laboratorio-topologia-estricta/resolvedor.js
+      - name: Publicar génesis verificada
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add laboratorio-topologia-estricta/
+          git commit -m "Publicar génesis topológica estricta 0.2"
+          git push origin HEAD:main
