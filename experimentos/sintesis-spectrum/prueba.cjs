@@ -20,7 +20,7 @@ let server,canonical,c,stop=false,slow=false,delayCommerce=false,requests=[],abo
  async function config(){await p.getByRole('button',{name:'Configuración',exact:true}).click();await p.locator('#configLogin').waitFor({state:'visible'});}
 
  await p.goto(url);await ready();assert.equal(await p.locator('#refresh').isVisible(),false);
- await p.locator('#filtersToggle').click();await p.locator('#individual').click();await p.locator('#search').fill('fuente agua');assert.equal(await p.locator('#resultCount').innerText(),'27 productos');const search=p.url();assert(search.includes('q=fuente+agua'));
+ await p.locator('#filtersToggle').click();await p.locator('#individual').click();await p.locator('#search').fill('fuente agua');assert.equal(await p.locator('#resultCount').innerText(),'27 productos');const search=p.url();assert(search.includes('q=fuente+agua'));assert(await p.locator('#suggestions button').count()>0);
  await p.locator('#listView').click();assert(await p.locator('#products').evaluate(e=>e.classList.contains('spectrum-list')));
  await p.locator('#products [data-open]').first().click();await p.locator('#detailDialog').waitFor({state:'visible'});const product=p.url(),name=await p.locator('#detailTitle').innerText();assert(product.includes('#/producto/'));assert(product.includes('t=kobalt-store-05'));
  await p.goBack();await p.locator('#detailDialog').waitFor({state:'hidden'});assert.equal(await p.locator('#search').inputValue(),'fuente agua');await p.goForward();await p.locator('#detailDialog').waitFor({state:'visible'});assert.equal(await p.locator('#detailTitle').innerText(),name);
