@@ -1,0 +1,37 @@
+name: Kobalt · síntesis Spectrum
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experimentos/sintesis-spectrum/**'
+      - '.github/workflows/sintesis-spectrum.yml'
+permissions:
+  contents: write
+concurrency:
+  group: sintesis-spectrum
+  cancel-in-progress: false
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extender topología mediante API
+        run: node experimentos/sintesis-spectrum/extender.cjs
+      - name: Preparar Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
+      - name: Probar navegación lógica y Spectrum
+        run: node experimentos/sintesis-spectrum/prueba.cjs
+      - name: Publicar extensión verificada
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add laboratorio-topologia-estricta/topologia.k5b laboratorio-topologia-estricta/materiales/
+          git commit -m "Extender topología con síntesis Spectrum"
+          git push origin HEAD:main
