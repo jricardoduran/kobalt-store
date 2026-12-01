@@ -1,0 +1,11 @@
+{
+  "kobalt-store": {
+    "nombre": "Kobalt Store",
+    "topologia": "https://raw.githubusercontent.com/jricardoduran/kobalt-store/main/laboratorio-topologia-estricta/topologia.k5b"
+  },
+  "medusa": {
+    "nombre": "Medusa",
+    "topologia": "https://raw.githubusercontent.com/jricardoduran/kobalt-store/main/afiliados/medusa/topologia.k5b",
+    "base": "../../laboratorio-topologia-estricta/"
+  }
+}

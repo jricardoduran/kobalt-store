@@ -1,0 +1,32 @@
+name: Kobalt App · iniciador universal
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experimentos/iniciador-universal/**'
+      - '.github/workflows/iniciador-universal.yml'
+permissions:
+  contents: read
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generar iniciador
+        run: node experimentos/iniciador-universal/generar.cjs entrega
+      - name: Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
+      - name: Probar
+        run: node experimentos/iniciador-universal/prueba.cjs entrega
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kobalt_App_Iniciador_Universal
+          path: entrega/
+          include-hidden-files: true
