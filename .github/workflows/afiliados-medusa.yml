@@ -1,0 +1,44 @@
+name: Kobalt · afiliado Medusa
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experimentos/afiliados-medusa/**'
+      - '.github/workflows/afiliados-medusa.yml'
+permissions:
+  contents: write
+concurrency:
+  group: afiliados-medusa
+  cancel-in-progress: false
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Constituir génesis Medusa mediante API
+        run: node experimentos/afiliados-medusa/extender.cjs
+      - name: Preparar Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
+      - name: Probar dos tiendas y localidad
+        run: node experimentos/afiliados-medusa/prueba.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-rediseno
+          path: .medusa-prueba/*.png
+          if-no-files-found: ignore
+          include-hidden-files: true
+      - name: Publicar extensión verificada
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add afiliados/medusa/
+          git commit -m "Publicar génesis topológica de Medusa"
+          git push origin HEAD:main
