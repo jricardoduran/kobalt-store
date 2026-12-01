@@ -7,7 +7,8 @@ const Registro=(()=>{
  async function reconocer(bytes){
  const st=Nucleo.memoria();await Nucleo.restaurar(st,new Uint8Array(bytes),Ambiente.usar(Nucleo));const t=Recursivo.conectar(Nucleo,Ambiente,st),head=await t.head();
  const ask=(pregunta,corte)=>t.consultaRuta({pregunta,corte});
- for(const c of await ask({op:'cortes'},head)){if(!c.size)continue;
+ const cuts=await ask({op:'cortes'},head);if(cuts.length!==head.count+1||cuts.at(-1)!==head.cutHash)throw Error('Cortes de afiliados inválidos');
+ for(let i=1;i<cuts.length;i++){const c={count:i,cutHash:cuts[i]};
  const ts=await ask({op:'tablas'},c),v=await ask({op:'vector',tabla:'Afiliados',dimension:'raiz'},c),rows=await ask({op:'filas',tabla:'Afiliados'},c);
  if(ts.length!==1||ts[0].tabla!=='Afiliados'||ts[0].dimensiones.length!==1||ts[0].dimensiones[0].nombre!=='raiz'||ts[0].dimensiones[0].algebra!=='asignacion'||v.length!==ts[0].filas||v.some(([p,x],i)=>p!==i||rows[i].posicion!==i||!slug.test(rows[i].entidad)||raiz(x)!==raiz(rows[i].raiz))||(await ask({op:'geometrias'},c)).length||(await ask({op:'interiores'},c)).length)throw Error('Perfil denso de afiliados inválido');
  }if(!head.size)throw Error('Registro vacío');
