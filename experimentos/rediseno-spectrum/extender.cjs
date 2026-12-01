@@ -12,7 +12,7 @@ const open=async b=>{const st=N.memoria();await N.restaurar(st,new Uint8Array(b)
  assert.equal(before.length,4002);assert.equal(crypto.createHash('sha1').update('blob '+before.length+'\0').update(before).digest('hex'),'a54d2ad19c63b2a6a50d3fca67becfb02a7d4a27');
  assert.deepEqual(Array.from(old.ui),['dc5467357c28186ec9c26fcbd4003df805c537b407b0fe06384efd6b15caf386','f6ac113975b508289e83629e3032b71d93ce68ad34061671c5e9ed2b22520d42']);
  const J=old.ui[1];assert.equal(hash(fs.readFileSync(path.join(mat,J))),J);
- const html=fs.readFileSync(path.join(root,'experimentos/rediseno-spectrum/tienda.html')),H=hash(html);assert.equal(H,'6ba265ba17be742446c369ba18c1f211524cda3429ed4483c982c9ff0a5c93fd');
+ const html=fs.readFileSync(path.join(root,'experimentos/rediseno-spectrum/tienda.html')),H=hash(html);assert.equal(H,'e5e153c24020d99b7c244e9641b4e3c3a0485fd212a3343c09e9c2d0e3232ae1');
  assert.equal(hash(fs.readFileSync(path.join(mat,old.ui[0]))),old.ui[0]);fs.writeFileSync(path.join(mat,H),html);
  const packs=Array.from(await old.query(E.at(0,3)),x=>x.emit);
  await t.api.asignar([{tabla:'Realizacion',entidad:0,dimension:'r',valor:T.codificar({emit:H})}],'rediseno-spectrum');
