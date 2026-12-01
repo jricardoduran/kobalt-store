@@ -1,0 +1,31 @@
+'use strict';
+// Almacén físico independiente. No conoce Qipu, codecs, productos ni vectores.
+// En v3: head y chunks son una sola transacción. Solo se escribe en [count,next.count).
+const AlmacenTrayectoria=(()=>{
+ const need=(ok,message)=>{if(!ok)throw Error(message);};
+ const hash=async b=>new Uint8Array(await crypto.subtle.digest('SHA-256',b)); // solo migración v2
+ const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
+ // PERSISTENCIA. Contrato interno append-only: readAfter(head), commit(head, anexos, next).
+ // La cabeza es una materialización reconstruible del corte, NO una nueva autoridad.
+ const emptyHead=()=>({count:0,size:0,cutHash:'0'.repeat(64)});
+ const sameHead=(a,b)=>a.count===b.count&&a.size===b.size&&a.cutHash===b.cutHash;
+ function checkHead(h){need(h&&Number.isSafeInteger(h.count)&&h.count>=0&&Number.isSafeInteger(h.size)&&h.size>=0&&/^[0-9a-f]{64}$/.test(h.cutHash),'Cabeza inválida');if(!h.count)need(sameHead(h,emptyHead()),'Cabeza vacía incoherente');return h;}
+ function checkSuffix(from,head,annexes){checkHead(from);checkHead(head);need(Array.isArray(annexes),'Anexos inválidos');need(head.count>=from.count&&head.size>=from.size,'Historia retrocedió');need(annexes.length===head.count-from.count&&annexes.every(a=>a instanceof Uint8Array&&a.length>0)&&annexes.reduce((n,a)=>n+a.length,0)===head.size-from.size,'Sufijo físico incoherente');if(!annexes.length)need(sameHead(from,head),'Cabeza divergente');}
+ function checkAppend(from,annexes,next){need(annexes.length>0,'Anexo vacío');checkSuffix(from,next,annexes);}
+ function concatAnnexes(annexes){const b=new Uint8Array(annexes.reduce((n,a)=>n+a.length,0));let p=0;for(const a of annexes){b.set(a,p);p+=a.length;}return b;}
+ // El almacén v3 no interpreta comercio ni vuelve a calcular hashes. Solo el motor validado
+ // construye next. put() en posiciones no constituidas y actualización de cabeza pertenecen a la misma transacción.
+ function memory(){let head=emptyHead(),chunks=[],metrics={reads:0,readAnnexes:0,readBytes:0,commits:0};
+  const readAfter=async(from=emptyHead())=>{const h={...head};need(from.count<=h.count,'Historia retrocedió');const annexes=chunks.slice(from.count).map(x=>x.slice());checkSuffix(from,h,annexes);metrics.reads++;metrics.readAnnexes+=annexes.length;metrics.readBytes+=h.size-from.size;return {head:h,annexes};};
+  return {readAfter,load:async()=>concatAnnexes((await readAfter()).annexes),commit:async(from,annexes,next)=>{checkAppend(from,annexes,next);if(!sameHead(head,from))return false;const copies=annexes.map(x=>x.slice());for(const a of copies)chunks.push(a);head={...next};metrics.commits++;return true;},metrics:()=>({...metrics})};}
+ function validName(name){need(typeof name==='string'&&name.trim()&&name.length<=100,'Nombre de trayectoria inválido');}
+ function dbOpen(dbName,upgrade){return new Promise((res,rej)=>{const r=indexedDB.open(dbName,1);r.onupgradeneeded=()=>upgrade(r.result);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(Error('Apertura IndexedDB bloqueada'));});}
+ // Lectores de migración, deliberadamente sin escritura.
+ async function openLegacy(name){validName(name);const db=await dbOpen('kipu-arquitecto-trayectorias-lab-v1',d=>d.createObjectStore('trayectorias'));return {load:()=>new Promise((res,rej)=>{const tx=db.transaction('trayectorias'),r=tx.objectStore('trayectorias').get(name);tx.oncomplete=()=>res(r.result??new Uint8Array());tx.onabort=()=>rej(tx.error??Error('Lectura abortada'));}),close:()=>db.close()};}
+ async function openV2(name){validName(name);const db=await dbOpen('kipu-vectorial-append-v2',d=>{d.createObjectStore('heads');d.createObjectStore('chunks');});return {load:async()=>{const {h,chunks}=await new Promise((res,rej)=>{const tx=db.transaction(['heads','chunks']),h=tx.objectStore('heads').get(name),r=tx.objectStore('chunks').getAll(IDBKeyRange.bound([name,0],[name,Number.MAX_SAFE_INTEGER]));tx.oncomplete=()=>res({h:h.result,chunks:r.result});tx.onabort=()=>rej(tx.error??Error('Lectura abortada'));});const raw=concatAnnexes(chunks);need((h?.size??0)===raw.length&&(h?.count??0)===chunks.length,'Índice v2 incoherente');if(h)need(h.hash===hex(await hash(raw)),'Hash v2 incoherente');return raw;},close:()=>db.close()};}
+ async function open(name){validName(name);const db=await dbOpen('kipu-vectorial-append-v3',d=>{d.createObjectStore('heads');d.createObjectStore('chunks');});const metrics={reads:0,readAnnexes:0,readBytes:0,commits:0};
+  function readAfter(from=emptyHead()){checkHead(from);return new Promise((res,rej)=>{const tx=db.transaction(['heads','chunks']),hr=tx.objectStore('heads').get(name);let head,annexes=[],failure;hr.onsuccess=()=>{try{head=checkHead(hr.result??emptyHead());need(from.count<=head.count,'Historia retrocedió');if(from.count<head.count){const r=tx.objectStore('chunks').openCursor(IDBKeyRange.bound([name,from.count],[name,head.count-1]));r.onsuccess=()=>{try{const c=r.result;if(c){need(c.key[1]===from.count+annexes.length,'Frontera física discontinua');annexes.push(c.value);c.continue();}}catch(e){failure=e;tx.abort();}};}}catch(e){failure=e;tx.abort();}};tx.oncomplete=()=>{try{checkSuffix(from,head,annexes);metrics.reads++;metrics.readAnnexes+=annexes.length;metrics.readBytes+=head.size-from.size;res({head,annexes});}catch(e){rej(e);}};tx.onabort=()=>rej(failure??tx.error??Error('Lectura abortada'));});}
+  function commit(from,annexes,next){checkAppend(from,annexes,next);return new Promise((res,rej)=>{const tx=db.transaction(['heads','chunks'],'readwrite'),heads=tx.objectStore('heads'),r=heads.get(name);let won=false,failure;r.onsuccess=()=>{try{const current=checkHead(r.result??emptyHead());if(!sameHead(current,from))return;const os=tx.objectStore('chunks');annexes.forEach((a,i)=>os.put(a.slice(),[name,from.count+i]));heads.put({...next},name);won=true;}catch(e){failure=e;tx.abort();}};tx.oncomplete=()=>{if(won)metrics.commits++;res(won);};tx.onabort=()=>rej(failure??tx.error??Error('Escritura abortada'));});}
+  return {readAfter,commit,load:async()=>concatAnnexes((await readAfter()).annexes),metrics:()=>({...metrics}),close:()=>db.close()};}
+ return {emptyHead,sameHead,checkHead,checkSuffix,concatAnnexes,memory,open,openLegacy,openV2};
+})();
