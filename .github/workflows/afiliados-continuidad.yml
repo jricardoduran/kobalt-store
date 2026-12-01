@@ -1,0 +1,41 @@
+name: Kobalt App · afiliados longitudinales
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experimentos/afiliados-continuidad/**'
+      - '.github/workflows/afiliados-continuidad.yml'
+permissions:
+  contents: write
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Constituir directorio mediante API
+        run: node experimentos/afiliados-continuidad/constituir.cjs
+      - name: Generar iniciador
+        run: node experimentos/afiliados-continuidad/generar.cjs entrega
+      - name: Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
+      - name: Probar
+        run: node experimentos/afiliados-continuidad/prueba.cjs entrega
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kobalt_App_Iniciador_Universal_0.3
+          path: entrega/
+          include-hidden-files: true
+      - name: Publicar únicamente extensión verificada
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add afiliados/afiliados.k5b
+          git commit -m "Constituir trayectoria de afiliados verificada"
+          git push origin HEAD:main
