@@ -1,0 +1,125 @@
+name: Transferencia inicial Kobalt Store
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/transferencia-inicial.yml'
+permissions:
+  contents: write
+concurrency:
+  group: kobalt-store-transferencia-inicial
+  cancel-in-progress: false
+jobs:
+  transferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Adquirir corte fijo del origen público
+        shell: bash
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/kipu-origen"
+          git init -q "$src"
+          git -C "$src" remote add origin https://github.com/jricardoduran/kipu-lab.git
+          git -C "$src" fetch --depth=1 origin ccb55efadef9604ecff323d92d3900fac85b4de4
+          git -C "$src" checkout --detach FETCH_HEAD
+          test "$(git -C "$src" rev-parse HEAD)" = ccb55efadef9604ecff323d92d3900fac85b4de4
+          test "$(git -C "$src" rev-parse HEAD:04-kobalt-store/imagenes)" = 0f117f0246b7300bd59f3989d4cbe502a360d953
+          test "$(git -C "$src" rev-parse HEAD:05-kobalt-store-minimo/trayectoria.k5b)" = 7923e2ee50898384dcda04f31940bdb8f15854f4
+      - name: Crear ZIP selectivo temporal, extraer y verificar
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, pathlib, zipfile, hashlib, re, shutil
+          temp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          src=temp/'kipu-origen'
+          dest=pathlib.Path.cwd()
+          out=temp/'kobalt-store-verificado'
+          out.mkdir()
+          archive=temp/'kobalt-store.zip'
+          expected='7de89375bb88cf3be8f9a6152937241d0b85f2d3a752a80cb0a26268ea70dc2d'
+          images=sorted((src/'04-kobalt-store/imagenes').iterdir())
+          assert len(images)==1650
+          assert all(p.is_file() and not p.is_symlink() and re.fullmatch(r'kobalt_[a-f0-9]{64}\.webp',p.name) for p in images)
+          with zipfile.ZipFile(archive,'w',compression=zipfile.ZIP_STORED) as z:
+              z.write(src/'05-kobalt-store-minimo/trayectoria.k5b','trayectoria.k5b')
+              for p in images: z.write(p,'imagenes/'+p.name)
+          with zipfile.ZipFile(archive) as z:
+              assert len(z.infolist())==1651
+              assert len(set(z.namelist()))==1651
+              assert all(n=='trayectoria.k5b' or re.fullmatch(r'imagenes/kobalt_[a-f0-9]{64}\.webp',n) for n in z.namelist())
+              assert z.testzip() is None
+              z.extractall(out)
+          sha=lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+          assert (out/'trayectoria.k5b').stat().st_size==983065
+          assert sha(out/'trayectoria.k5b')==expected
+          files=sorted((out/'imagenes').iterdir())
+          assert len(files)==1650
+          assert sum(p.stat().st_size for p in files)==132664180
+          for p in files:
+              assert sha(p)==p.stem.removeprefix('kobalt_'),p.name
+          print('SHA256 ZIP temporal:',sha(archive))
+          print('SHA256 trayectoria:',expected)
+          print('1650 imágenes verificadas, 132664180 bytes')
+          # No sobrescribir material previo: reejecución idéntica es inocua.
+          if (dest/'trayectoria.k5b').exists() or (dest/'imagenes').exists():
+              assert (dest/'trayectoria.k5b').is_file() and sha(dest/'trayectoria.k5b')==expected
+              assert (dest/'imagenes').is_dir()
+              old=sorted((dest/'imagenes').iterdir())
+              assert [p.name for p in old]==[p.name for p in files]
+              assert all(p.is_file() and sha(p)==p.stem.removeprefix('kobalt_') for p in old)
+          else:
+              shutil.copy2(out/'trayectoria.k5b',dest/'trayectoria.k5b')
+              shutil.copytree(out/'imagenes',dest/'imagenes')
+          archive.unlink()
+          PY
+      - name: Documentar y publicar sin force
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -e README.md ]; then
+            cat > README.md <<'EOF'
+          # Kobalt Store
+
+          Comercio independiente de sus interfaces. La trayectoria K5B es el material de continuidad; los recursos gráficos se identifican por contenido.
+
+          ## Organización
+
+          - `trayectoria.k5b`: trayectoria comercial 05, con precios y categorías.
+          - `imagenes/`: archivos WebP originales, nombrados `kobalt_<SHA256>.webp`. El nombre permite verificar el contenido sin una firma ni autoridad externa.
+          - `README.md`: decisiones de organización y protocolo de trabajo, ampliables según necesidad.
+          - `.github/workflows/transferencia-inicial.yml`: mecanismo de migración, no componente constitutivo del comercio.
+
+          ## Corte inicial
+
+          Origen: [kipu-lab, corte fijo](https://github.com/jricardoduran/kipu-lab/tree/ccb55efadef9604ecff323d92d3900fac85b4de4).
+          Trayectoria: 983065 bytes, SHA-256 `7de89375bb88cf3be8f9a6152937241d0b85f2d3a752a80cb0a26268ea70dc2d`.
+          Imágenes: 1650 archivos, 132664180 bytes, 2004 referencias documentadas en el origen.
+
+          ## Reglas
+
+          La trayectoria no se regenera para cambiar el almacenamiento ni para crear interfaces. La continuidad se preserva por extensión de la historia lógica y verificación del prefijo. Las interfaces son reemplazables y pueden ser desarrolladas independientemente; deben reconocer el material y seguir un diseño local-first. No se incorpora JSON comercial paralelo ni se inventan valores ausentes. Este corte conserva datos históricos; la disponibilidad comercial actual no se presupone.
+
+          ## Transferencias masivas
+
+          El ZIP es transporte, no dato constitutivo. El runner puede descargar un ZIP desde una URL autorizada (por ejemplo Google Drive), verificar su tamaño y SHA-256 esperado, validar inventario y rutas, extraer temporalmente, verificar cada hash, publicar solo archivos finales con un commit sin force y comprobar el árbol publicado. Nunca registrar el ZIP en Git. Para esta migración se crea el ZIP selectivo temporal directamente desde el corte público fijado de kipu-lab, sin intermediario Drive; se verifica la equivalencia de los objetos Git y SHA-256. No se modifica el origen.
+
+          No almacenar credenciales en este repositorio público.
+          EOF
+          fi
+          git add -- trayectoria.k5b imagenes README.md
+          test "$(git rev-parse :trayectoria.k5b)" = 7923e2ee50898384dcda04f31940bdb8f15854f4
+          tree=$(git write-tree)
+          test "$(git rev-parse "$tree:imagenes")" = 0f117f0246b7300bd59f3989d4cbe502a360d953
+          if git diff --cached --quiet; then
+            echo 'El material ya está publicado e intacto.'
+          else
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Constituir repositorio comercial: copiar trayectoria 05 e imágenes verificadas'
+            git push origin HEAD:main
+          fi
+          echo "Corte publicado: $(git rev-parse HEAD)"
