@@ -5,7 +5,7 @@ const Organizacion=(()=>{
  const version=()=>Localidad.get('version',id);
  async function comercio(){const v=await version();if(!v)throw Error('Corte organizativo ausente');return v.comercio}
  async function rutas(coordenada,identidad){const v=await version(),p=v?.policies[coordenada];if(!p)throw Error('Coordenada de fuente ausente');const path=p.plantilla.replace('{id}',identidad);return [...new Set([new URL(path,new URL(p.relativa,base)).href,new URL(path,p.remota).href])]}
- async function actualizar(){const w=new Worker(new URL('sincronizar.js',base));return new Promise((ok,no)=>{w.onmessage=e=>{if(e.data.estado==='ok')ok(e.data);else if(e.data.estado==='error')no(Error(e.data.error))};w.onerror=e=>no(Error(e.message));w.postMessage({})}).finally(()=>w.terminate())}
+ let checking;async function actualizar(){if(checking)return checking;const w=new Worker(new URL('sincronizar.js',base));checking=new Promise((ok,no)=>{w.onmessage=e=>{if(e.data.estado==='ok')ok(e.data);else if(e.data.estado==='error')no(Error(e.data.error))};w.onerror=e=>no(Error(e.message));w.postMessage({})}).finally(()=>{w.terminate();checking=null});return checking}
  return {comercio,rutas,actualizar,id,base};
 })();
 window.addEventListener('DOMContentLoaded',()=>{

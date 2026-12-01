@@ -39,7 +39,7 @@ function rewrite(source){let s=source;
  ...[['materiales','./','https://raw.githubusercontent.com/jricardoduran/kobalt-store/main/laboratorio-topologia/','materiales/{id}'],['trayectorias','../','https://raw.githubusercontent.com/jricardoduran/kobalt-store/main/','{id}'],['imagenes','../','https://raw.githubusercontent.com/jricardoduran/kobalt-store/main/','imagenes/kobalt_{id}.webp']].flatMap(([e,rel,rem,plantilla])=>[asign('Fuentes',e,'relativa',rel),asign('Fuentes',e,'remota',rem),asign('Fuentes',e,'plantilla',plantilla)]),
  asign('Comercio','kobalt-store-05','referencia',T.codificar({trajectory:'trayectoria.k5b'})),asign('Comercio','kobalt-store-05','ancla','7de89375bb88cf3be8f9a6152937241d0b85f2d3a752a80cb0a26268ea70dc2d'),asign('Comercio','kobalt-store-05','longitud',983065)],'organizacion');
  const asignaciones=[...app].map(([p,b])=>asign('Archivo',p,'referencia',T.codificar({emit:store(Buffer.from(b))})));
- await topo.transaccion([{op:'abrirGeo',nombre:'release0'},{op:'geo',ruta:['release0'],asignaciones}],'release 0');
+ await topo.transaccion([{op:'abrirGeo',nombre:'release0'},{op:'geo',ruta:['release0'],asignaciones}],'release-0');
  const b0=Buffer.from(await topo.exportar()),head=await topo.head();
  const check=await T.abrir(topo);assert.equal((await check.resolver({q:[[],0,0],s:'last'})).resultados.length,app.size);
  fs.writeFileSync(path.join(out,'topologia.k5b'),b0);
@@ -49,7 +49,7 @@ function rewrite(source){let s=source;
  // Fixture de actualización no publicado: una sola hoja cambia; todos los demás hashes se reutilizan.
  const newer=new Map(app);newer.set('ui/tienda.js',app.get('ui/tienda.js')+'\n;document.documentElement.dataset.releasePrueba="1";\n');
  const asign2=[...newer].map(([p,b])=>asign('Archivo',p,'referencia',T.codificar({emit:store(Buffer.from(b))})));
- await topo.transaccion([{op:'abrirGeo',nombre:'release1'},{op:'geo',ruta:['release1'],asignaciones:asign2}] ,'release 1 archivos');await topo.api.asignar([asign('Publicacion','1','referencia',T.codificar({q:[[1],0,0],s:'all'}))],'publicar 1');
+ await topo.transaccion([{op:'abrirGeo',nombre:'release1'},{op:'geo',ruta:['release1'],asignaciones:asign2}] ,'release-1-archivos');await topo.api.asignar([asign('Publicacion','1','referencia',T.codificar({q:[[1],0,0],s:'all'}))],'publicar-1');
  const b1=Buffer.from(await topo.exportar());assert(b1.subarray(0,b0.length).equals(b0));
  const tmp=path.join(root,'.topologia-prueba');fs.mkdirSync(tmp,{recursive:true});fs.writeFileSync(path.join(tmp,'v1.k5b'),b1);
  fs.writeFileSync(path.join(tmp,'datos.json'),JSON.stringify({head,files:app.size,newHash:hash(Buffer.from(newer.get('ui/tienda.js'))),v0:b0.length,v1:b1.length}));

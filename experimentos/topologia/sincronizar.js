@@ -14,7 +14,7 @@ async function reconocer(bytes){
  if(!release.length)throw Error('Publicación vacía');
  const files=Object.create(null);let g;
  for(const item of release){if(!item.objeto.emit||!hex.test(item.objeto.emit))throw Error('La UI debe ser exacta');const cell=item.ruta.at(-1);if(cell[0].length!==1||cell[1]!==0||cell[2]!==0)throw Error('Coordenada de archivo inválida');
- const geos=await root.api.preguntar({op:'geometrias'});const geo=geos.find(x=>x.posicion===cell[0][0]);if(!geo)throw Error('Geometría de publicación ausente');if(g!==undefined&&g!==geo.nombre)throw Error('Publicación incoherente');g=geo.nombre;
+ const geos=await root.consultaRuta({geometrias:[],pregunta:{op:'geometrias'},corte:head});const geo=geos.find(x=>x.posicion===cell[0][0]);if(!geo)throw Error('Geometría de publicación ausente');if(g!==undefined&&g!==geo.nombre)throw Error('Publicación incoherente');g=geo.nombre;
  const rows=await root.consultaRuta({geometrias:[g],pregunta:{op:'filas',tabla:'Archivo'},corte:head});const row=rows.find(x=>x.posicion===cell[3]);const path=row?.entidad;if(typeof path!=='string'||! /^(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+$/.test(path)||path.split('/').some(x=>x==='.'||x==='..')||Object.hasOwn(files,path))throw Error('Ruta inválida');files[path]=item.objeto.emit;
  }
  if(!files['index.html'])throw Error('Falta entrada');
