@@ -1,0 +1,44 @@
+name: Kipu · sincronización longitudinal
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experimentos/sync-longitudinal/**'
+      - '.github/workflows/sync-longitudinal.yml'
+permissions:
+  contents: write
+concurrency:
+  group: sync-longitudinal
+  cancel-in-progress: false
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extender dos topologías y derivar cortes públicos
+        run: node experimentos/sync-longitudinal/extender.cjs
+      - name: Preparar Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install chromium
+      - name: Verificar encabezados públicos sin API
+        run: |
+          curl -sSI -H 'Origin: https://kobalt.app' https://raw.githubusercontent.com/jricardoduran/kobalt-store/main/trayectoria.k5b
+          node - <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{const b=await chromium.launch();try{const p=await b.newPage();await p.goto('https://jricardoduran.github.io/kobalt-store/').catch(()=>{});console.log('RAW BROWSER',await p.evaluate(async()=>{try{const r=await fetch('https://raw.githubusercontent.com/jricardoduran/kobalt-store/main/trayectoria.k5b',{method:'HEAD',cache:'no-cache'});return {status:r.status,headers:[...r.headers.entries()]}}catch(e){return {error:e.message}}}));}finally{await b.close()}})();
+          JS
+      - name: Probar actualización automática real
+        run: node experimentos/sync-longitudinal/prueba.cjs
+      - name: Publicar extensión verificada
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add afiliados/medusa/topologia.k5b afiliados/medusa/topologia.k5b.corte.json laboratorio-topologia-estricta/topologia.k5b laboratorio-topologia-estricta/topologia.k5b.corte.json laboratorio-topologia-estricta/materiales/ trayectoria.k5b.corte.json
+          git commit -m "Publicar sincronización longitudinal común y cortes derivados"
+          git push origin HEAD:main
