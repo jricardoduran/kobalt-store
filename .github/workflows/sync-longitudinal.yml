@@ -31,7 +31,7 @@ jobs:
           curl -sSI -H 'Origin: https://kobalt.app' https://raw.githubusercontent.com/jricardoduran/kobalt-store/main/trayectoria.k5b
           node - <<'JS'
           const {chromium}=require('playwright');
-          (async()=>{const b=await chromium.launch();try{const p=await b.newPage();await p.goto('https://jricardoduran.github.io/kobalt-store/').catch(()=>{});console.log('RAW BROWSER',await p.evaluate(async()=>{try{const r=await fetch('https://raw.githubusercontent.com/jricardoduran/kobalt-store/main/trayectoria.k5b',{method:'HEAD',cache:'no-cache'});return {status:r.status,headers:[...r.headers.entries()]}}catch(e){return {error:e.message}}}));}finally{await b.close()}})();
+          (async()=>{const b=await chromium.launch();try{const p=await b.newPage();await p.goto('https://jricardoduran.github.io/kobalt-store/').catch(()=>{});console.log('RAW BROWSER',await p.evaluate(async()=>{try{const r=await fetch('https://raw.githubusercontent.com/jricardoduran/kobalt-store/main/trayectoria.k5b',{method:'HEAD',cache:'no-cache'});const q=await fetch('https://raw.githubusercontent.com/jricardoduran/kobalt-store/main/trayectoria.k5b',{headers:{Range:'bytes=983033-983064'},cache:'no-store'});const data=await q.arrayBuffer(),digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join('');return {status:r.status,headers:[...r.headers.entries()],range:q.status,bytes:data.byteLength,digest}}catch(e){return {error:e.message}}}));}finally{await b.close()}})();
           JS
       - name: Probar actualización automática real
         run: node experimentos/sync-longitudinal/prueba.cjs
