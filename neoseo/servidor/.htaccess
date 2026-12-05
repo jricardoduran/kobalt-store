@@ -1,0 +1,8 @@
+# Kipu NeoSEO: solo rutas públicas explícitas. Conservar la entrada local.
+DirectoryIndex index.html
+RewriteEngine On
+RewriteRule ^producto/(W-[1-9][0-9]*)/?$ neoseo.php?producto=$1 [L]
+RewriteRule ^seo/?$ neoseo.php?formato=html [L]
+RewriteRule ^catalogo\.json$ neoseo.php?formato=json [L]
+RewriteRule ^sitemap\.xml$ neoseo.php?formato=sitemap [L]
+RewriteRule ^corte\.json$ neoseo.php?formato=corte [L]

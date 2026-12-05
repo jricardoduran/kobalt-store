@@ -1,0 +1,46 @@
+name: Kipu NeoSEO · proyección pública
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'trayectoria.k5b'
+      - 'trayectoria.k5b.corte.json'
+      - 'laboratorio-topologia-estricta/topologia.k5b'
+      - 'laboratorio-topologia-estricta/topologia.k5b.corte.json'
+      - 'laboratorio-topologia-estricta/index.html'
+      - 'laboratorio-topologia-estricta/materiales/**'
+      - 'ui/precios-categorias.js'
+      - 'neoseo/generar.cjs'
+      - 'neoseo/servidor/**'
+      - '.github/workflows/neoseo.yml'
+permissions:
+  contents: write
+concurrency:
+  group: kipu-neoseo
+  cancel-in-progress: false
+jobs:
+  proyeccion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reconocer y derivar
+        run: node neoseo/generar.cjs
+      - name: Verificar espejo PHP
+        run: |
+          php -l neoseo/servidor/neoseo.php
+          php neoseo/prueba.php
+      - name: Publicar solamente la proyección derivada
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add neoseo/public/catalogo.json neoseo/public/corte.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "NeoSEO: proyectar corte comercial reconocido"
+          git push origin HEAD:main

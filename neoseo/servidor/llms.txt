@@ -1,0 +1,17 @@
+# Kobalt Store
+
+> Tienda colombiana. El catálogo público es una proyección de solo lectura de la trayectoria comercial Kipu, con precios en COP y disponibilidad por confirmar.
+
+## Lectura pública
+- [Tienda interactiva local](https://kobalt.store/): búsqueda y navegación desde el nodo del navegador.
+- [Catálogo JSON](https://kobalt.store/catalogo.json): todos los productos, referencias, precios conocidos, categorías, imágenes y enlaces.
+- [Catálogo HTML](https://kobalt.store/seo/): lista rastreable.
+- [Sitemap](https://kobalt.store/sitemap.xml): URL individuales lógicas.
+- [Corte reconocido del espejo](https://kobalt.store/corte.json): descriptor del material de origen; su sha256 verifica el JSON remoto sin los enlaces derivados añadidos por PHP.
+- [Fuente de la proyección](https://raw.githubusercontent.com/jricardoduran/kobalt-store/main/neoseo/public/catalogo.json)
+- [Corte comercial](https://raw.githubusercontent.com/jricardoduran/kobalt-store/main/trayectoria.k5b.corte.json)
+
+## Interpretación
+- Cada producto tiene identidad estable W-n. Su URL rastreable es /producto/W-n/; urlTienda abre el mismo producto en la localidad interactiva.
+- precioCOP null significa precio desconocido, no cero. No inferir disponibilidad, entrega o garantías.
+- Las páginas PHP son espejos lógicos de lectura, no un segundo inventario ni una API de escritura.
