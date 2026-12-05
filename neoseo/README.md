@@ -1,6 +1,7 @@
-# Kipu NeoSEO 0.2
-Instalación GoDaddy: extraer los seis archivos del paquete directamente en el document root de kobalt.store. Requiere Apache/mod_rewrite o equivalente, PHP 8+, HTTPS y salida HTTPS a raw.githubusercontent.com (cURL o allow_url_fopen). Respaldar y revisar cualquier .htaccess existente; desactivar reglas de WordPress que intercepten estas rutas.
-- / y /index.html: iniciador original y localidad Kipu, sin PHP.
+# Kipu NeoSEO 0.3 (contrato de proyección 0.2)
+Instalación GoDaddy: extraer los siete archivos del paquete directamente en el document root de kobalt.store. Requiere Apache/mod_rewrite o equivalente, PHP 8+, HTTPS y salida HTTPS a raw.githubusercontent.com (cURL o allow_url_fopen). Respaldar y revisar cualquier .htaccess existente; desactivar reglas de WordPress que intercepten estas rutas.
+- /: index.php compone la entrada con index.html y la última proyección local si existe; jamás espera una descarga remota. /index.html: iniciador autónomo enriquecido, con núcleo idéntico. El resolvedor sigue leyendo index.html desde el servidor y persistiendo la entrada para navegación offline. Una localidad previamente instalada puede conservar su iniciador hasta que el navegador actualice el service worker.
+- Los enlaces inexistentes devuelven HTTP 404. Las navegaciones de documentos recuperan la portada mediante JavaScript y enlace visible; las solicitudes de recursos conservan 404 sin redirección. No convertir 403/500/503 en éxitos ni crear redirecciones masivas 301/302.
 - /producto/W-45917/: representación HTML lógica, igual para robots y personas, con enlace al producto de la aplicación local.
 - /seo/, /catalogo.json, /sitemap.xml, /corte.json, /robots.txt, /llms.txt.
 - Si no hay mod_rewrite: /neoseo.php?formato=json o /neoseo.php?producto=W-45917 permiten verificar PHP; habilitar rutas limpias antes de anunciar el sitemap.

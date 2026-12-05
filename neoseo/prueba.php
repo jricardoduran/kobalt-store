@@ -1,4 +1,5 @@
 <?php
+ob_start();
 define('NEOSEO_LIBRARY',true);
 require __DIR__.'/servidor/neoseo.php';
 $m=dec(file_get_contents(__DIR__.'/public/corte.json'));
@@ -14,3 +15,19 @@ try{promote($dir,$m,$b);$s=cached($dir);need($s!==null&&$s['manifest']===$m,'Cac
  $_GET=['formato'=>'json'];ob_start();render($s);$json=dec(ob_get_clean());need(count($json['productos'])===count($d['productos'])&&$json['productos'][0]['url']===productUrl($p['id']),'JSON');
  echo 'PASS: material, alteración, retroceso, promoción, HTML, sitemap, JSON'.PHP_EOL;
 }finally{foreach(glob($dir.'/*')?:[] as $f)unlink($f);rmdir($dir);}
+
+define('NEOSEO_ENTRY_LIBRARY',true);
+require __DIR__.'/servidor/index.php';
+$html=file_get_contents(__DIR__.'/servidor/index.html');
+need(str_contains($html,'href="/seo/"')&&str_contains($html,'application/ld+json')&&str_contains($html,'<!-- NEOSEO_PROYECCION -->'),'Entrada semántica');
+$original=file_get_contents(__DIR__.'/../laboratorio-topologia-estricta/index.html');
+$marker='<script>/* Qipu';
+need(substr($html,strpos($html,$marker))===substr($original,strpos($original,$marker)),'Núcleo modificado');
+need(composeEntry($html,null)===$html,'Entrada sin caché');
+$composed=composeEntry($html,$s);
+need(str_contains($composed,'490 productos')||str_contains($composed,count($d['productos']).' productos'),'Proyección');
+$_SERVER['REQUEST_METHOD']='GET';$_SERVER['HTTP_ACCEPT']='text/html';$_SERVER['HTTP_SEC_FETCH_DEST']='document';
+ob_start();recovery(404);$err=ob_get_clean();need(http_response_code()===404&&str_contains($err,'location.replace("/")'),'404 navegador');
+$_SERVER['HTTP_SEC_FETCH_DEST']='script';ob_start();recovery(404);$err=ob_get_clean();need(http_response_code()===404&&!str_contains($err,'location.replace'),'404 recurso');
+$_SERVER['HTTP_SEC_FETCH_DEST']='document';ob_start();recovery(503);$err=ob_get_clean();need(http_response_code()===503&&!str_contains($err,'location.replace'),'503');
+echo 'PASS: entrada, equivalencia del núcleo, recuperación HTTP'.PHP_EOL;

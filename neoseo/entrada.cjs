@@ -1,0 +1,12 @@
+'use strict';
+function enriquecer(html){
+ const title='<title>Kobalt · iniciador topológico</title>';
+ const old='<h1>Kobalt Store</h1><p id="inicioEstado" role="status">Abriendo localidad…</p>';
+ const desc='Kobalt Store, tienda online colombiana vinculada a Kobalt Software S.A.S. Explora productos para hogar, tecnología, mascotas, belleza y más; consulta precios y disponibilidad.';
+ const metadata='<title>Kobalt Store Colombia | Catálogo y productos</title><meta name="description" content="'+desc+'"><link rel="canonical" href="https://kobalt.store/"><meta property="og:title" content="Kobalt Store Colombia"><meta property="og:description" content="'+desc+'"><meta property="og:url" content="https://kobalt.store/"><meta property="og:type" content="website"><script type="application/ld+json">'+JSON.stringify({"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://kobaltsoftware.co/#organization","name":"Kobalt Software S.A.S.","url":"https://kobaltsoftware.co/"},{"@type":"OnlineStore","@id":"https://kobalt.store/#store","name":"Kobalt Store","url":"https://kobalt.store/","parentOrganization":{"@id":"https://kobaltsoftware.co/#organization"},"description":desc},{"@type":"WebSite","@id":"https://kobalt.store/#website","name":"Kobalt Store","url":"https://kobalt.store/","publisher":{"@id":"https://kobalt.store/#store"},"inLanguage":"es-CO"}]})+'</script>';
+ const content='<h1>Kobalt Store</h1><p>Tienda online colombiana vinculada a <a href="https://kobaltsoftware.co/">Kobalt Software S.A.S.</a> Consulta productos para el hogar, tecnología, mascotas, belleza y otras categorías, con precios en pesos colombianos y disponibilidad por confirmar.</p><nav aria-label="Recursos públicos"><ul><li><a href="/seo/">Catálogo público: productos y precios</a></li><li><a href="/catalogo.json">Catálogo estructurado (JSON)</a></li><li><a href="/llms.txt">Información para agentes de IA</a></li><li><a href="/sitemap.xml">Mapa del sitio</a></li></ul></nav><!-- NEOSEO_PROYECCION --><p id="inicioEstado" role="status">Abriendo localidad…</p><noscript><p>Puedes consultar el catálogo público sin JavaScript.</p></noscript>';
+ if(!html.includes(title)||!html.includes(old))throw Error('Contrato de entrada cambiado');
+ return html.replace(title,metadata).replace(old,content);
+}
+if(require.main===module){const fs=require('node:fs');fs.writeFileSync(process.argv[3]||'neoseo/servidor/index.html',enriquecer(fs.readFileSync(process.argv[2]||'laboratorio-topologia-estricta/index.html','utf8')))}
+module.exports=enriquecer;

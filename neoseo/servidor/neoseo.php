@@ -80,18 +80,30 @@ function page(string $title,string $canonical,string $desc,string $content,array
  if($ld)echo '<script type="application/ld+json">'.json_encode($ld,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_THROW_ON_ERROR).'</script>';
  echo '<style>body{font:16px/1.6 system-ui,sans-serif;max-width:900px;margin:auto;padding:24px;color:#182234}a{color:#075e9b}img{max-width:min(400px,100%);height:auto}h1{line-height:1.2}small{overflow-wrap:anywhere}li{margin:.5rem 0}.cta{display:inline-block;padding:10px 16px;background:#075e9b;color:white;border-radius:8px;text-decoration:none}</style></head><body><header><a href="'.BASE.'">Kobalt Store</a> · <a href="'.BASE.'seo/">Catálogo público</a></header><main>'.$content.'</main></body></html>';
 }
+
+function recovery(int $status): void {
+ http_response_code($status);header('Cache-Control: no-store');header('X-Robots-Tag: noindex');header('X-Content-Type-Options: nosniff');
+ $method=$_SERVER['REQUEST_METHOD']??'GET';$dest=$_SERVER['HTTP_SEC_FETCH_DEST']??'';$accept=$_SERVER['HTTP_ACCEPT']??'';
+ $human=($method==='GET'||$method==='HEAD')&&($dest==='document'||($dest===''&&str_contains($accept,'text/html')));
+ if(!$human){header('Content-Type: text/plain; charset=utf-8');echo $status===404?'Recurso no encontrado':'Solicitud no disponible';return;}
+ header('Content-Type: text/html; charset=utf-8');
+ echo '<!doctype html><html lang="es-CO"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.($status===404?'Dirección no encontrada':'Solicitud no disponible').' | Kobalt Store</title><meta name="robots" content="noindex"></head><body><main><h1>Kobalt Store</h1><p>'.($status===404?'Esta dirección no existe. Te llevamos a la tienda.':'No pudimos atender esta solicitud. Puedes volver a la tienda.').'</p><p><a href="/">Abrir Kobalt Store</a> · <a href="/seo/">Consultar catálogo público</a></p></main>';
+ if($status===404&&$method==='GET')echo '<script>location.replace("/")</script>';
+ echo '</body></html>';
+}
+
 function render(array $s): void {
  $d=$s['data'];$m=$s['manifest'];$fmt=$_GET['formato']??'html';$id=$_GET['producto']??null;
- if(!is_string($fmt)||($id!==null&&!is_string($id))){http_response_code(400);return;}
+ if(!is_string($fmt)||($id!==null&&!is_string($id))){recovery(400);return;}
  header('Cache-Control: public, max-age=60, must-revalidate');header('X-Kipu-Corte: '.$d['corte']['cutHash']);header('X-Content-Type-Options: nosniff');
  $note='<p><small>Precio según corte reconocido; disponibilidad por confirmar. Corte: '.h($d['corte']['cutHash']).'.</small></p>';
  if($fmt==='corte'){header('Content-Type: application/json; charset=utf-8');echo enc($m);return;}
  if($fmt==='sitemap'){header('Content-Type: application/xml; charset=utf-8');echo '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">';foreach([BASE,BASE.'seo/'] as $u)echo '<url><loc>'.h($u).'</loc></url>';foreach($d['productos'] as $p)echo '<url><loc>'.h(productUrl($p['id'])).'</loc></url>';echo '</urlset>';return;}
  if($fmt==='json'){header('Content-Type: application/json; charset=utf-8');foreach($d['productos'] as &$p){$p['url']=productUrl($p['id']);$p['urlTienda']=localUrl($p['id'],$d['trayectoria']);}unset($p);echo enc($d);return;}
- if($fmt!=='html'){http_response_code(400);return;}
+ if($fmt!=='html'){recovery(400);return;}
  if($id!==null){
   $p=null;foreach($d['productos'] as $x)if($x['id']===$id){$p=$x;break;}
-  if(!$p){http_response_code(404);header('X-Robots-Tag: noindex');page('Producto no encontrado | Kobalt Store',BASE.'seo/','Producto no encontrado','<h1>Producto no encontrado</h1><p><a href="'.BASE.'">Buscar en la tienda</a></p>');return;}
+  if(!$p){recovery(404);return;}
   $url=productUrl($id);$local=localUrl($id,$d['trayectoria']);
   $ld=['@context'=>'https://schema.org','@type'=>'Product','@id'=>$url,'url'=>$url,'name'=>$p['nombre'],'productID'=>$id];
   if(isset($p['sku']))$ld['sku']=$p['sku'];if(isset($p['descripcion']))$ld['description']=$p['descripcion'];if($p['imagenes'])$ld['image']=$p['imagenes'];if($p['categorias'])$ld['category']=implode(' / ',$p['categorias']);

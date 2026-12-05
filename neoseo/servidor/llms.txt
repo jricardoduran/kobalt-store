@@ -1,6 +1,6 @@
 # Kobalt Store
 
-> Tienda colombiana. El catálogo público es una proyección de solo lectura de la trayectoria comercial Kipu, con precios en COP y disponibilidad por confirmar.
+> Kobalt Store es una tienda online colombiana vinculada a [Kobalt Software S.A.S.](https://kobaltsoftware.co/). Dominio oficial: https://kobalt.store/. El catálogo público es una proyección de solo lectura de la trayectoria comercial Kipu, con precios en COP y disponibilidad por confirmar.
 
 ## Lectura pública
 - [Tienda interactiva local](https://kobalt.store/): búsqueda y navegación desde el nodo del navegador.

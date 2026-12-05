@@ -12,6 +12,8 @@ on:
       - 'laboratorio-topologia-estricta/materiales/**'
       - 'ui/precios-categorias.js'
       - 'neoseo/generar.cjs'
+      - 'neoseo/entrada.cjs'
+      - 'neoseo/prueba.php'
       - 'neoseo/servidor/**'
       - '.github/workflows/neoseo.yml'
 permissions:
@@ -34,6 +36,8 @@ jobs:
         run: node neoseo/generar.cjs
       - name: Verificar espejo PHP
         run: |
+          node neoseo/entrada.cjs
+          php -l neoseo/servidor/index.php
           php -l neoseo/servidor/neoseo.php
           php neoseo/prueba.php
       - name: Publicar solamente la proyección derivada
