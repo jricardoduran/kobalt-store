@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="color-scheme" content="light dark"><title>Esla Store — Catálogo y ofertas</title><meta name="description" content="Explora el catálogo de Esla Store, con productos y variantes de la trayectoria Kipu."><style>
+/* ═════════════════════════════════════════════════════════════════════
+   Esla Store · Spectrum — sistema visual de síntesis
+   Tokens del tema 3.11 / 4.2.1 (Warm Alabaster · Obsidian Spectrum)
+   aplicados a la UI reconocida. Solo presentación: IDs, clases emitidas
+   por tienda.js y contratos se conservan sin cambios.
+   ═════════════════════════════════════════════════════════════════════ */
+
+/* ─── 1 · Tokens ─────────────────────────────────────────────────────── */
+:root{
+  --f-display:ui-rounded,"SF Pro Rounded","Avenir Next","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --f-body:Inter,"Segoe UI Variable Text","Segoe UI",Roboto,system-ui,-apple-system,sans-serif;
+  --f-mono:"Cascadia Code","SFMono-Regular",Consolas,ui-monospace,monospace;
+  --r-sm:.65rem;--r-md:.9rem;--r-lg:1.25rem;--r-xl:1.75rem;--round:999px;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --pad:clamp(12px,2vw,28px);
+
+  color-scheme:light;
+  --canvas:#f7f6f2;--base:#fff;--subtle:#faf9f5;--muted-bg:#f0efe9;--raised:#fff;--glass:rgb(247 246 242/.8);
+  --ink:#0e0e10;--ink-2:#3a3a38;--ink-3:#6a6a62;--ink-4:#9a9a92;
+  --line:rgb(10 10 11/.08);--line-2:rgb(10 10 11/.13);--line-3:rgb(10 10 11/.24);
+  --primary:#0284c7;--secondary:#7c3aed;--info:#c026d3;--ok:#0d9488;--warn:#ea580c;--bad:#dc2626;
+  --well:#efeee8;--well-2:#e7e5dd;
+  --spectrum:linear-gradient(90deg,#0284c7,#7c3aed 38%,#c026d3 70%,#ea580c);
+  --shadow:0 18px 48px rgb(10 10 11/.09);--shadow-lg:0 40px 120px rgb(10 10 11/.22);
+
+  /* Alias heredados: otras piezas del iniciador pueden leerlos. */
+  --muted:var(--ink-3);--blue:var(--primary);--cyan:#22b7f5;--bg:var(--canvas);--white:var(--base);--radius:var(--r-lg);
+}
+:root[data-k-theme=dark]{
+  color-scheme:dark;
+  --canvas:#0a0a0b;--base:#111114;--subtle:#131316;--muted-bg:#1a1a1e;--raised:#1e1e24;--glass:rgb(10 10 11/.74);
+  --ink:#f5f5f0;--ink-2:#c7c7c1;--ink-3:#8a8a84;--ink-4:#5a5a56;
+  --line:rgb(245 245 240/.07);--line-2:rgb(245 245 240/.12);--line-3:rgb(245 245 240/.24);
+  --primary:#22b7f5;--secondary:#8b5cf6;--info:#e879f9;--ok:#2dd4bf;--warn:#fb923c;--bad:#f43f5e;
+  --well:#ecebe6;--well-2:#dedcd4;
+  --spectrum:linear-gradient(90deg,#22b7f5,#8b5cf6 38%,#e879f9 70%,#fb923c);
+  --shadow:0 18px 48px rgb(0 0 0/.42);--shadow-lg:0 40px 140px rgb(0 0 0/.7);
+}
+
+/* ─── 2 · Base ───────────────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:200px;background:var(--canvas)}
+body{margin:0;min-height:100vh;font:15px/1.55 var(--f-body);color:var(--ink);-webkit-font-smoothing:antialiased;font-synthesis:none;
+  background:radial-gradient(60rem 40rem at 95% -10%,color-mix(in srgb,var(--secondary) 10%,transparent),transparent 70%),
+             radial-gradient(50rem 36rem at -10% 30%,color-mix(in srgb,var(--primary) 7%,transparent),transparent 70%),var(--canvas)}
+button,input,select{font:inherit;color:inherit}
+button,a,input,select{-webkit-tap-highlight-color:transparent}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+::selection{background:color-mix(in srgb,var(--primary) 28%,transparent)}
+[hidden]{display:none!important}
+h1,h2,h3{text-wrap:balance}
+.muted{color:var(--ink-3);font-size:13px}
+.header-inner,.nav-inner,.shell,.footer-inner{max-width:1680px;margin-inline:auto;padding-inline:var(--pad)}
+
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes shimmer{from{background-position:180% 0}to{background-position:-80% 0}}
+@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--ok) 0%,transparent)}}
+
+/* ─── 3 · Cabecera ───────────────────────────────────────────────────── */
+.header{position:sticky;top:0;z-index:40;border-bottom:1px solid var(--line)}
+.header::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px)}
+.header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--spectrum);opacity:.55;pointer-events:none}
+.header-inner{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:clamp(10px,2vw,24px);min-height:72px}
+
+.brand{display:flex;align-items:center;gap:11px;flex:none;white-space:nowrap;line-height:1}
+.brand-mark{width:40px;height:40px;flex:none;overflow:visible;filter:drop-shadow(0 6px 14px color-mix(in srgb,var(--secondary) 30%,transparent));transition:transform .4s var(--ease)}
+.brand:hover .brand-mark{transform:rotate(-6deg) scale(1.04)}
+.brand>span{display:block;font:650 19px/1 var(--f-display);letter-spacing:-.04em}
+.brand strong{display:block;margin-top:4px;font:600 10.5px/1.2 var(--f-body);letter-spacing:.32em;color:var(--ink-3)}
+
+.searchbox{position:relative;display:flex;align-items:center;gap:10px;width:100%;max-width:760px;justify-self:center;height:48px;padding:0 8px 0 16px;border-radius:var(--round);background:var(--base);border:1px solid var(--line-2);box-shadow:0 1px 0 rgb(255 255 255/.04) inset,0 8px 24px rgb(0 0 0/.04);transition:border-color .2s,box-shadow .25s var(--ease)}
+.searchbox:focus-within{border-color:color-mix(in srgb,var(--primary) 60%,transparent);box-shadow:0 0 0 4px color-mix(in srgb,var(--primary) 14%,transparent),0 18px 40px rgb(0 0 0/.08)}
+.searchbox svg,.sync svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.searchbox>svg{color:var(--ink-3)}
+.searchbox input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font-size:15px;color:var(--ink)}
+.searchbox input::placeholder{color:var(--ink-4)}
+.searchbox input::-webkit-search-cancel-button{display:none}
+.searchbox input:focus-visible{outline:none}
+#clear{width:32px;height:32px;flex:none;border:0;border-radius:50%;background:none;color:var(--ink-3);font-size:22px;line-height:1;display:grid;place-items:center}
+#clear:hover{background:var(--muted-bg);color:var(--ink)}
+
+
+/* Botones de cabecera (.sync: #configuracion se inyecta; #themeMode recibe texto de tienda.js) */
+.sync{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;min-width:42px;padding:0 12px;border:1px solid var(--line-2);border-radius:var(--round);background:var(--base);color:var(--ink-2);font-size:13px;font-weight:600;white-space:nowrap;transition:border-color .2s,color .2s,transform .2s var(--ease)}
+.sync:hover{border-color:var(--line-3);color:var(--ink);transform:translateY(-1px)}
+.header-inner #configuracion{width:42px;padding:0}
+.header-inner #configuracion span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Navegación */
+.nav-inner{display:flex;align-items:center;gap:4px;min-height:44px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+.nav-inner::-webkit-scrollbar{display:none}
+.nav-inner a{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:var(--round);font-size:13px;font-weight:600;color:var(--ink-2);transition:background .2s,color .2s}
+.nav-inner a:hover{background:var(--muted-bg);color:var(--ink)}
+#pricedNav{color:var(--ink)}
+#pricedNav::before{content:"";width:7px;height:7px;margin-right:8px;border-radius:50%;background:var(--spectrum)}
+
+/* Barra de filtros (vive dentro de la cabecera fija) */
+#filterPanel{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0;max-width:1680px;margin-inline:auto;padding:8px var(--pad) 10px;border:0;border-top:1px solid var(--line);background:none}
+#filterPanel button,.spectrum-tools button{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:38px;padding:0 14px;border:1px solid var(--line-2);border-radius:var(--round);background:var(--base);color:var(--ink-2);font-size:13px;font-weight:600;transition:border-color .2s,background .2s,color .2s}
+#filterPanel button:hover{border-color:var(--line-3);color:var(--ink)}
+#filterPanel #filtersToggle{display:none}
+.segmented{display:flex;align-items:center;gap:2px;padding:3px;border:1px solid var(--line-2);border-radius:var(--round);background:var(--base)}
+#filterPanel .segmented button{height:30px;padding:0 13px;border:0;background:none;color:var(--ink-3)}
+#filterPanel .segmented button[aria-pressed=true]{background:var(--ink);color:var(--canvas)}
+.select-wrap{position:relative;display:inline-flex;align-items:center;gap:6px;height:38px;padding-left:14px;border:1px solid var(--line-2);border-radius:var(--round);background:var(--base);transition:border-color .2s,box-shadow .2s;min-width:0}
+.select-wrap:hover{border-color:var(--line-3)}
+.select-wrap:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 14%,transparent)}
+.select-wrap>span{font:700 10px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+.select-wrap select,#density{appearance:auto;-webkit-appearance:menulist;height:100%;min-width:0;max-width:170px;padding:0 6px 0 2px;border:0;border-radius:var(--round);background:transparent;color:var(--ink);font-size:13px;font-weight:600;outline:0;cursor:pointer;text-overflow:ellipsis}
+.select-wrap select option,#density option{background:var(--raised);color:var(--ink)}
+/* Filtro con valor: borde espectral (la opción elegida no es la neutra). */
+.select-wrap:not(.order-wrap):has(option:checked:not([value=""])),
+.order-wrap:has(option:checked:not([value="position"])){border-color:transparent;background:linear-gradient(var(--base),var(--base)) padding-box,var(--spectrum) border-box}
+.spectrum-tools{display:flex;align-items:center;gap:6px;margin-left:auto}
+#filterPanel .spectrum-tools button{width:38px;padding:0;font-size:0;gap:0}
+#filterPanel .spectrum-tools button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--canvas)}
+#density{height:38px;max-width:none;padding:0 32px 0 14px;border:1px solid var(--line-2);background-color:var(--base)}
+body:has(#products.spectrum-list) #density{opacity:.4;pointer-events:none}
+
+/* ─── 4 · Lienzo y estado ────────────────────────────────────────────── */
+.shell{padding-top:16px;padding-bottom:72px}
+.status{display:inline-flex;align-items:center;gap:9px;max-width:100%;min-height:30px;margin-bottom:6px;padding:0 13px;border:1px solid var(--line-2);border-radius:var(--round);background:color-mix(in srgb,var(--base) 70%,transparent);color:var(--ink-3);font-size:12px;font-weight:600}
+#statusText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status-dot{width:8px;height:8px;flex:none;border-radius:50%;background:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 22%,transparent)}
+.status[data-local="true"] .status-dot{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent);animation:pulse 2.4s ease-in-out infinite}
+.notice{display:flex;align-items:center;gap:10px;margin:8px 0 16px;padding:12px 16px;border-radius:var(--r-md);background:color-mix(in srgb,var(--warn) 9%,var(--base));border:1px solid color-mix(in srgb,var(--warn) 28%,transparent);color:var(--ink-2);font-size:13px}
+.notice::before{content:"!";display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:50%;background:var(--warn);color:#fff;font-weight:800;font-size:13px}
+
+/* ─── 5 · Portada ────────────────────────────────────────────────────── */
+.hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:420px;margin-top:10px;overflow:hidden;border-radius:var(--r-xl);background:#0b0b0d;color:#f5f5f0;border:1px solid rgb(245 245 240/.08);box-shadow:0 30px 80px rgb(10 10 11/.18)}
+.hero::before{content:"";position:absolute;inset:-40%;z-index:-2;background:conic-gradient(from 210deg at 70% 55%,#22b7f5,#8b5cf6,#e879f9,#fb923c,#22b7f5);filter:blur(90px);opacity:.4}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(80% 90% at 12% 50%,#0b0b0d 35%,rgb(11 11 13/.55) 70%,transparent),linear-gradient(rgb(255 255 255/.035) 1px,transparent 1px) 0 0/100% 32px,linear-gradient(90deg,rgb(255 255 255/.035) 1px,transparent 1px) 0 0/32px 100%}
+.hero-copy{display:flex;flex-direction:column;justify-content:center;gap:18px;padding:clamp(28px,5vw,68px)}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font:700 11px var(--f-body);letter-spacing:.22em;text-transform:uppercase;color:#c7c7c1}
+.eyebrow::before{content:"";width:22px;height:2px;border-radius:2px;background:linear-gradient(90deg,#22b7f5,#8b5cf6,#e879f9,#fb923c)}
+.spark{display:none}
+.hero h1{margin:0;max-width:12ch;font:350 clamp(38px,5.2vw,76px)/1 var(--f-display);letter-spacing:-.045em}
+.hero h1 strong{font-weight:600;background:linear-gradient(90deg,#22b7f5,#8b5cf6 38%,#e879f9 70%,#fb923c);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;max-width:46ch;color:#b9b9b2;font-size:clamp(14px,1.2vw,16px);line-height:1.7}
+.hero-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.primary,.ghost{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:46px;padding:0 22px;border:0;border-radius:var(--round);font-weight:650;font-size:14px;white-space:nowrap;transition:transform .25s var(--ease),box-shadow .25s,filter .2s,border-color .2s}
+.primary{background:var(--spectrum);color:#fff;box-shadow:0 12px 30px color-mix(in srgb,var(--secondary) 28%,transparent)}
+.primary:hover{transform:translateY(-2px);filter:brightness(1.06);box-shadow:0 18px 40px color-mix(in srgb,var(--secondary) 38%,transparent)}
+.primary span{transition:transform .25s var(--ease)}.primary:hover span{transform:translateX(3px)}
+.hero .primary{background:#f5f5f0;color:#0e0e10;box-shadow:none}
+.ghost{border:1px solid rgb(245 245 240/.2);background:rgb(255 255 255/.04);color:#f5f5f0}
+.ghost:hover{border-color:rgb(245 245 240/.42);transform:translateY(-2px)}
+.hero-meta{display:flex;flex-wrap:wrap;gap:clamp(20px,3vw,44px);margin-top:10px;padding-top:22px;border-top:1px solid rgb(245 245 240/.1);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8a8a84}
+.hero-meta b{display:block;margin-bottom:4px;font:500 clamp(24px,2.4vw,34px)/1 var(--f-display);letter-spacing:-.04em;text-transform:none;color:#f5f5f0}
+
+/* Collage de ofertas (tienda.js emite hasta 3 .hero-item) */
+.hero-visual{position:relative;min-height:340px;overflow:hidden}
+.hero-visual::before{content:"";position:absolute;left:52%;top:50%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgb(139 92 246/.25);box-shadow:inset 0 0 5rem rgb(34 183 245/.12),0 0 5rem rgb(232 121 249/.12);pointer-events:none}
+.hero-item{position:absolute;display:block;padding:0;margin:0;border:0;overflow:hidden;border-radius:22px;background:linear-gradient(145deg,#f4f3ef,#e4e2da);color:#0e0e10;text-align:left;box-shadow:0 30px 80px rgb(0 0 0/.55),0 0 0 1px rgb(255 255 255/.12) inset;transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
+.hero-item .media{position:absolute;inset:0;background:none;border-radius:0;aspect-ratio:auto}
+.hero-item .media img{padding:9% 9% 26%}
+.hero-item:nth-child(1){width:46%;aspect-ratio:4/5;left:18%;top:11%;transform:rotate(-4deg);z-index:2}
+.hero-item:nth-child(2){width:34%;aspect-ratio:1;right:5%;top:7%;transform:rotate(7deg);z-index:1}
+.hero-item:nth-child(3){width:33%;aspect-ratio:1;right:9%;bottom:7%;transform:rotate(-8deg);z-index:3}
+.hero-item:only-child{left:27%;width:50%}
+.hero-item:hover{transform:rotate(0) scale(1.04);z-index:5;box-shadow:0 40px 100px rgb(0 0 0/.65),0 0 0 1px rgb(255 255 255/.2) inset}
+.hero-label{position:absolute;left:8px;right:8px;bottom:8px;z-index:2;display:block;padding:8px 11px;border-radius:13px;background:rgb(255 255 255/.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 4px 14px rgb(0 0 0/.08);font-size:12px;font-weight:650;line-height:1.3;color:#26262a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ─── 6 · Secciones ──────────────────────────────────────────────────── */
+.section{margin-top:clamp(34px,4.4vw,60px)}
+.section-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.overline{display:inline-flex;align-items:center;gap:10px;font:700 10.5px var(--f-body);letter-spacing:.2em;text-transform:uppercase;color:var(--ink-3)}
+.overline::before{content:"";width:18px;height:2px;border-radius:2px;background:var(--spectrum)}
+.section-heading h2{margin:8px 0 0;font:500 clamp(25px,2.8vw,38px)/1.08 var(--f-display);letter-spacing:-.04em}
+.section-heading p{margin:6px 0 0}
+.textlink{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:1px solid var(--line-2);border-radius:var(--round);background:var(--base);font-size:13px;font-weight:600;color:var(--ink-2);white-space:nowrap;transition:border-color .2s,color .2s}
+.textlink:hover{border-color:var(--line-3);color:var(--ink)}
+
+/* Categorías */
+.collections{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+.collection{position:relative;display:grid;justify-items:center;align-content:start;gap:4px;min-width:0;padding:12px 10px 16px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--base);color:var(--ink);text-align:center;transition:transform .35s var(--ease),box-shadow .35s var(--ease),border-color .25s}
+.collection:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--line-2)}
+.collection .media{width:min(104px,100%);aspect-ratio:1;margin-bottom:8px;border-radius:50%;background:radial-gradient(120% 90% at 50% 0%,#fbfaf7,var(--well) 70%,var(--well-2));font-size:24px;color:var(--ink-4)}
+.collection .media img{padding:14%}
+.collection b{font-size:13.5px;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+.collection small{font:600 11px var(--f-mono);color:var(--ink-4)}
+
+/* ─── 7 · Tarjetas de producto ───────────────────────────────────────── */
+.featured,.product-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(12px,1.3vw,20px)}
+.product-card{position:relative;display:flex;flex-direction:column;min-width:0;padding:8px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--base);color:var(--ink);transition:transform .35s var(--ease),box-shadow .35s var(--ease),border-color .25s;animation:rise .45s var(--ease) backwards}
+.product-card::before{content:"";position:absolute;inset:-1px;z-index:1;border-radius:inherit;padding:1px;background:var(--spectrum);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .3s;pointer-events:none}
+.product-card:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:var(--line-2)}
+.product-card:hover::before,.product-card:focus-within::before{opacity:.85}
+.photo-btn{position:relative;display:block;width:100%;padding:0;border:0;background:none;color:inherit;text-align:left}
+
+.media{position:relative;display:grid;place-items:center;aspect-ratio:1;min-width:0;min-height:0;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#fbfaf7,var(--well) 70%,var(--well-2));color:#8f8e86}
+.media img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;padding:9%;mix-blend-mode:multiply;transition:transform .6s var(--ease)}
+.media img[src]{animation:fade .35s ease}
+.media img:not([src]){opacity:0}
+.media img[data-photo-state="error"]{display:none}
+.media:has(>img:not([src]):not([data-photo-state]))::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgb(255 255 255/.6) 50%,transparent 70%) 0 0/200% 100%;animation:shimmer 1.5s linear infinite}
+.media:has(img[data-photo-state="error"])::after{content:"Imagen no disponible";font-size:11.5px;color:#8f8e86}
+.media .small{font-size:12px;color:#8f8e86}
+.product-card .media{aspect-ratio:1/1.02;border-radius:calc(var(--r-lg) - 6px)}
+.product-card:hover .media img{transform:scale(1.05)}
+
+.tag,.deal-tag{position:absolute;top:9px;z-index:2;display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:var(--round);font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgb(0 0 0/.08)}
+.tag{left:9px;background:rgb(255 255 255/.88);color:#5b21b6;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.tag::before{content:"";width:6px;height:6px;margin-right:6px;border-radius:50%;background:linear-gradient(135deg,#22b7f5,#8b5cf6)}
+.deal-tag{right:9px;background:linear-gradient(90deg,#7c3aed,#c026d3 60%,#ea580c);color:#fff;letter-spacing:.01em}
+
+.product-body{display:flex;flex:1;flex-direction:column;gap:6px;padding:12px 6px 4px}
+.product-name{margin:0;min-height:40px;font:560 15px/1.35 var(--f-body);letter-spacing:-.012em;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.product-name button{padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left}
+.product-name button:hover{color:var(--primary)}
+.price{min-height:24px;font:650 19px/1.2 var(--f-display);letter-spacing:-.03em;color:var(--ink);overflow-wrap:anywhere}
+.price.unknown{font:600 12.5px/1.5 var(--f-body);letter-spacing:0;color:var(--ink-3)}
+.sale-price{color:var(--ink)}
+.old-price{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-height:20px;font-size:12px;color:var(--ink-4)}
+.old-price del{text-decoration-thickness:1px}
+.old-price span{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:var(--round);background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok);font-weight:700;font-size:11px}
+.price-caption{font-size:11px;color:var(--ink-3)}
+.product-id{font:500 10.5px var(--f-mono);color:var(--ink-4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.variant-line{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:600;color:var(--secondary)}
+.mini-dot{width:7px;height:7px;flex:none;border-radius:50%;background:linear-gradient(135deg,#22b7f5,#8b5cf6,#e879f9)}
+.view-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:38px;margin-top:auto;padding:0 6px 0 14px;border:0;border-radius:var(--round);background:var(--muted-bg);color:var(--ink-2);font-size:12.5px;font-weight:650;transition:background .25s,color .25s}
+.view-btn span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--base);color:var(--ink);transition:transform .35s var(--ease)}
+.product-card:hover .view-btn{background:var(--ink);color:var(--canvas)}
+.product-card:hover .view-btn span{transform:rotate(-45deg)}
+
+/* Densidad elegida por el usuario */
+#products[data-density="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+#products[data-density="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+#products[data-density="5"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+#products[data-density="6"]{grid-template-columns:repeat(6,minmax(0,1fr))}
+#products[data-density="3"] .product-name{font-size:17px;min-height:46px}
+#products[data-density="6"] .product-name{font-size:14px}
+
+/* Vista de lista */
+#products.spectrum-list{grid-template-columns:minmax(0,1fr);gap:8px}
+#products.spectrum-list .product-card{flex-direction:row;align-items:center;gap:8px;padding:6px;border-radius:var(--r-md)}
+#products.spectrum-list .product-card:hover{transform:translateY(-2px)}
+#products.spectrum-list .photo-btn{width:108px;flex:none}
+#products.spectrum-list .media{aspect-ratio:1;border-radius:10px}
+#products.spectrum-list .tag{display:none}
+#products.spectrum-list .deal-tag{top:5px;right:5px;height:20px;font-size:10px;padding:0 6px}
+#products.spectrum-list .product-body{display:grid;flex:1;min-width:0;grid-template-columns:minmax(0,1fr) minmax(130px,auto) 150px;grid-template-areas:"name price btn" "id sub btn" "var sub btn";align-items:center;column-gap:24px;row-gap:3px;padding:6px 10px}
+#products.spectrum-list .product-name{grid-area:name;min-height:0;-webkit-line-clamp:1}
+#products.spectrum-list .price{grid-area:price;text-align:right}
+#products.spectrum-list .old-price,#products.spectrum-list .price-caption{grid-area:sub;justify-content:flex-end;text-align:right;align-self:start}
+#products.spectrum-list .product-id{grid-area:id}
+#products.spectrum-list .variant-line{grid-area:var}
+#products.spectrum-list .view-btn{grid-area:btn;margin:0}
+
+/* Catálogo */
+.catalog-heading{margin-bottom:14px}
+.catalog-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#resultCount{font-size:13px;color:var(--ink-3)}
+#reset{color:var(--primary);border-color:color-mix(in srgb,var(--primary) 30%,transparent)}
+#copySearch{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:1px solid var(--line-2);border-radius:var(--round);background:var(--base);font-size:13px;font-weight:600;color:var(--ink-2);transition:border-color .2s,color .2s}
+#copySearch:hover{border-color:var(--line-3);color:var(--ink)}
+#activeChips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+#activeChips:empty{display:none}
+#activeChips button{display:inline-flex;align-items:center;height:30px;padding:0 12px;border:1px solid color-mix(in srgb,var(--primary) 28%,transparent);border-radius:var(--round);background:color-mix(in srgb,var(--primary) 9%,var(--base));color:var(--ink);font-size:12px;font-weight:600;transition:border-color .2s}
+#activeChips button:hover{border-color:var(--primary)}
+#routeStatus{margin:0 0 8px;font-size:13px;color:var(--ink-3);overflow-wrap:anywhere}
+#routeStatus:empty{display:none}
+#shareFallback{width:100%;height:42px;margin-bottom:12px;padding:0 14px;border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--base);font:13px var(--f-mono);color:var(--ink)}
+.catalog-note{display:flex;gap:8px;align-items:flex-start;margin:0 0 16px;font-size:12px;line-height:1.5;color:var(--ink-3)}
+.catalog-note:not(:empty)::before{content:"i";display:grid;place-items:center;width:17px;height:17px;flex:none;margin-top:-1px;border-radius:50%;border:1px solid var(--line-3);font:700 10px var(--f-mono);color:var(--ink-3)}
+.more-wrap{display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 0 8px}
+.more{display:inline-flex;align-items:center;gap:12px;height:50px;padding:0 28px;border:1px solid var(--line-2);border-radius:var(--round);background:var(--base);color:var(--ink);font-weight:650;font-size:14px;transition:border-color .2s,transform .25s var(--ease),box-shadow .25s}
+.more:hover{border-color:transparent;background:linear-gradient(var(--base),var(--base)) padding-box,var(--spectrum) border-box;transform:translateY(-2px);box-shadow:var(--shadow)}
+.more span{margin:0}
+#shown{font:500 11.5px var(--f-mono);color:var(--ink-4)}
+.empty{padding:64px 20px;text-align:center;border:1px dashed var(--line-2);border-radius:var(--r-xl);background:var(--subtle)}
+.empty h3{margin:0 0 8px;font:500 24px var(--f-display);letter-spacing:-.03em}
+.empty p{max-width:42ch;margin:0 auto 20px;color:var(--ink-3);font-size:14px}
+.empty .primary{background:var(--ink);color:var(--canvas);box-shadow:none}
+
+/* ─── 8 · Pie ────────────────────────────────────────────────────────── */
+.footer{position:relative;margin-top:24px;padding:44px 0 48px;border-top:1px solid var(--line);color:var(--ink-3);font-size:13px}
+.footer::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:var(--spectrum);opacity:.35}
+.footer-inner{display:grid;grid-template-columns:1.1fr 1.3fr 1fr;gap:clamp(20px,4vw,56px)}
+.footer b{display:block;margin-bottom:6px;font:700 10.5px var(--f-body);letter-spacing:.18em;text-transform:uppercase;color:var(--ink-2)}
+.footer p{margin:8px 0 0;line-height:1.65}
+.footer-brand{color:var(--ink)}
+.footer-brand .brand-mark{width:36px;height:36px}
+.footer a{color:var(--primary)}
+
+/* ─── 9 · Ficha de producto (diálogo a página completa) ──────────────── */
+dialog{color:var(--ink)}
+#detailDialog{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0 var(--pad) 64px;border:0;border-radius:0;overflow:auto;overscroll-behavior:contain;color:var(--ink);background:radial-gradient(60rem 40rem at 95% -10%,color-mix(in srgb,var(--secondary) 10%,transparent),transparent 70%),radial-gradient(50rem 36rem at -10% 60%,color-mix(in srgb,var(--primary) 6%,transparent),transparent 70%),var(--canvas)}
+#detailDialog[open]{animation:pageIn .35s var(--ease)}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#detailDialog::backdrop{background:rgb(6 6 8/.5)}
+#detail{max-width:1520px;margin:0 auto}
+.detail-top{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 calc(var(--pad) * -1) clamp(14px,2vw,26px);padding:12px var(--pad);background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);border-bottom:1px solid var(--line)}
+.detail-top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--spectrum);opacity:.45}
+.detail-top>.muted{font:500 12px var(--f-mono);color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail-nav{display:flex;gap:8px;flex:none}
+.detail-nav button{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;height:40px;padding:0 16px;border:1px solid var(--line-2);border-radius:var(--round);background:var(--base);color:var(--ink-2);font-size:13px;font-weight:600;transition:border-color .2s,color .2s,transform .25s var(--ease)}
+.detail-nav button:not(:disabled):hover{border-color:var(--line-3);color:var(--ink)}
+#prevProduct::before{content:"←"}#nextProduct::after{content:"→"}
+#prevProduct:not(:disabled):hover{transform:translateX(-2px)}#nextProduct:not(:disabled):hover{transform:translateX(2px)}
+.detail-nav .close-btn{width:auto;height:40px;padding:0 18px;background:var(--ink);border-color:var(--ink);color:var(--canvas);font-size:13px;line-height:1}
+.detail-nav .close-btn:hover{filter:brightness(1.15);color:var(--canvas)!important}
+.detail-layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);gap:clamp(18px,3vw,44px);align-items:start}
+.detail-layout>div:first-child{position:sticky;top:84px}
+.detail-main{position:relative;aspect-ratio:1;max-height:min(76vh,760px);width:100%;border-radius:var(--r-xl);border:1px solid var(--line);background:radial-gradient(120% 90% at 50% 8%,#fbfaf7,var(--well) 62%,var(--well-2))}
+.detail-main::before{content:"";position:absolute;left:50%;top:50%;width:62%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px solid rgb(139 92 246/.18);box-shadow:inset 0 0 4rem rgb(34 183 245/.1),0 0 4rem rgb(232 121 249/.1);pointer-events:none}
+.detail-main img{padding:8%}
+.thumbs{display:flex;gap:10px;margin-top:12px;padding:2px 2px 6px;overflow-x:auto;scrollbar-width:none}
+.thumbs::-webkit-scrollbar{display:none}
+.thumb{flex:none;width:76px;height:76px;padding:0;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:none;transition:border-color .2s,transform .2s var(--ease)}
+.thumb:hover{border-color:var(--line-3);transform:translateY(-2px)}
+.thumb .media{width:100%;height:100%}
+.thumb .media img{padding:10%}
+.thumb[aria-pressed=true]{border:2px solid transparent;background:linear-gradient(var(--well),var(--well)) padding-box,var(--spectrum) border-box}
+
+.detail-info{display:flex;flex-wrap:wrap;align-content:flex-start;gap:14px 10px;padding:clamp(20px,2.6vw,36px);border:1px solid var(--line);border-radius:var(--r-xl);background:var(--base);box-shadow:var(--shadow)}
+.detail-info>*{flex:1 1 100%;margin:0}
+.detail-info .overline{flex:0 1 100%}
+.detail-info h2{font:350 clamp(28px,3.2vw,48px)/1.05 var(--f-display);letter-spacing:-.045em;overflow-wrap:anywhere}
+.detail-info>.muted:not(#copyStatus){display:inline-flex;align-items:center;gap:8px;flex:0 1 auto;height:32px;padding:0 13px;border-radius:var(--round);background:var(--muted-bg);font:500 12px var(--f-mono);color:var(--ink-2)}
+.detail-info .price{flex-basis:100%;margin-top:4px;font-size:clamp(28px,2.6vw,36px);font-weight:600}
+.detail-info .price.unknown{font-size:15px}
+.detail-info .old-price{margin-top:-8px;font-size:14px}
+.detail-info .old-price span{height:24px;font-size:12px}
+.detail-info .price-caption{margin-top:-8px}
+.detail-info h3{margin-top:8px;font:700 10.5px var(--f-body);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3)}
+.variants{display:grid;gap:6px;max-height:320px;overflow:auto;padding:2px;scrollbar-width:thin}
+.variant{display:flex;align-items:center;gap:12px;width:100%;padding:6px 12px 6px 6px;border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--base);color:var(--ink);text-align:left;transition:border-color .2s,background .2s}
+.variant:hover{border-color:var(--line-3)}
+.variant[aria-pressed=true]{border:1.5px solid transparent;background:linear-gradient(var(--subtle),var(--subtle)) padding-box,var(--spectrum) border-box}
+.variant .media{width:48px;height:48px;flex:none;border-radius:10px}
+.variant .media img{padding:8%}
+.variant span{min-width:0;font-size:13px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.variant small{display:block;margin-top:2px;font:500 11px var(--f-mono);color:var(--ink-3)}
+.detail-footnote{display:flex;align-items:center;gap:8px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-3)}
+.detail-footnote::before{content:"";width:7px;height:7px;flex:none;border-radius:50%;background:var(--warn)}
+.detail-info .primary{flex:1 1 200px;height:50px}
+#copy{background:var(--base);color:var(--ink);border:1px solid var(--line-2);box-shadow:none}
+#copy:hover{border-color:var(--line-3);filter:none}
+#copyStatus{flex:1 1 100%;min-height:18px;font-size:12.5px;color:var(--ok)}
+#copyStatus input{height:40px;padding:0 12px;border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--subtle);font:12px var(--f-mono);color:var(--ink)}
+.detail-description{margin-top:clamp(18px,3vw,40px);padding:clamp(20px,2.6vw,36px);border:1px solid var(--line);border-radius:var(--r-xl);background:var(--base)}
+.detail-description h3{display:flex;align-items:center;gap:10px;margin:0 0 14px;font:700 10.5px var(--f-body);letter-spacing:.18em;text-transform:uppercase;color:var(--ink-3)}
+.detail-description h3::before{content:"";width:18px;height:2px;border-radius:2px;background:var(--spectrum)}
+.detail-description p{max-width:76ch;margin:0;color:var(--ink-2);font-size:15px;line-height:1.8;white-space:pre-line;overflow-wrap:anywhere}
+
+/* ─── 10 · Configuración (inyectada por tienda.js; mayor especificidad que su <style>) ─── */
+html #configDialog{width:min(460px,calc(100% - 28px));border:1px solid var(--line-2);border-radius:var(--r-xl);background:var(--raised);color:var(--ink);box-shadow:var(--shadow-lg);animation:pop .3s var(--ease)}
+html #configDialog::backdrop{background:rgb(6 6 8/.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html #configDialog .config-inner{padding:26px;gap:18px}
+html #configDialog h2{font:500 24px var(--f-display);letter-spacing:-.03em}
+html #configDialog h3{display:flex;align-items:center;gap:10px;font:700 10.5px var(--f-body);letter-spacing:.18em;text-transform:uppercase;color:var(--ink-3)}
+html #configDialog h3::before{content:"";width:18px;height:2px;border-radius:2px;background:var(--spectrum)}
+html #configDialog label{font-size:12px;font-weight:650;color:var(--ink-2);letter-spacing:.02em}
+html #configDialog input{height:46px;padding:0 14px;border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--subtle);color:var(--ink);font-size:16px}
+html #configDialog input:focus{outline:0;border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent)}
+html #configDialog button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--line-2);border-radius:var(--round);background:var(--base);color:var(--ink);font-weight:600;font-size:14px}
+html #configDialog button:hover{border-color:var(--line-3)}
+html #configDialog button.primary{border:0;background:var(--spectrum);color:#fff}
+html #configDialog #configClose{width:40px;min-width:40px;min-height:40px;padding:0;font-size:20px!important}
+html #configDialog p{color:var(--ink-3)}
+html #configDialog #configError{color:var(--bad)}
+html #configDialog #configCut{font:500 12px var(--f-mono)}
+html #configDialog #configStatus{color:var(--ink-2)}
+
+/* ─── 11 · Adaptación ────────────────────────────────────────────────── */
+@media (min-width:721px){
+  #filterPanel{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  #filterPanel::-webkit-scrollbar{display:none}
+  #filterPanel>*{flex:none}
+  .select-wrap select{max-width:150px}
+}
+@media (min-width:1101px){
+  #themeMode{padding:0 14px 0 12px}
+}
+@media (max-width:1100px){
+  #themeMode{width:42px;padding:0;font-size:0;gap:0}
+  .featured,.product-grid,#products[data-density]:not(.spectrum-list){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .featured .product-card:nth-child(n+4){display:none}
+  .hero{min-height:380px}
+}
+@media (min-width:1101px) and (max-width:1380px){
+  #products[data-density="5"]:not(.spectrum-list),#products[data-density="6"]:not(.spectrum-list),.featured{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .featured .product-card:nth-child(n+5){display:none}
+}
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;min-height:0}
+  .hero-visual{order:-1;min-height:270px}
+  .hero-copy{padding:8px 28px 30px}
+  #products.spectrum-list .product-body{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name price" "id sub" "var sub"}
+  #products.spectrum-list .view-btn{display:none}
+  .detail-layout{grid-template-columns:minmax(0,1fr)}
+  .detail-layout>div:first-child{position:relative;top:0}
+  .detail-main{max-height:none}
+  .footer-inner{grid-template-columns:1fr 1fr}
+  .footer-inner>div:first-child{grid-column:1/-1}
+}
+@media (max-width:720px){
+  html{scroll-padding-top:190px}
+  .header-inner{grid-template-columns:auto minmax(0,1fr) 40px 40px;gap:8px;min-height:62px;padding-block:8px}
+  .header-inner>.brand{grid-column:1;grid-row:1}
+  .header-inner>.searchbox{grid-column:2;grid-row:1;margin:0;max-width:100%}
+  .header-inner>#configuracion{grid-column:3;grid-row:1}
+  .header-inner>#themeMode{grid-column:4;grid-row:1}
+  .header-inner>#configuracion,.header-inner>#themeMode{width:40px;min-width:40px;height:40px}
+  .header-inner .brand>span{display:none}
+  .brand-mark{width:38px;height:38px}
+  .searchbox{height:42px;padding:0 4px 0 12px;gap:8px}
+  .searchbox input{font-size:16px}
+  .searchbox>svg{width:17px;height:17px}
+  .nav-inner{min-height:38px;gap:2px}
+  .nav-inner a{height:30px;padding:0 11px;font-size:12.5px}
+  #filterPanel{gap:6px;padding:6px var(--pad) 8px}
+  #filterPanel #filtersToggle{display:inline-flex}
+  #filterPanel:not(.expanded) .select-wrap:not(.order-wrap),#filterPanel:not(.expanded) .segmented{display:none}
+  #filterPanel.expanded{max-height:70vh;overflow:auto}
+  #filterPanel.expanded .segmented{order:5;width:100%}
+  #filterPanel.expanded .segmented button{flex:1}
+  #filterPanel.expanded .select-wrap{flex:1 1 calc(50% - 6px)}
+  #filterPanel.expanded .order-wrap{flex:1 1 100%;order:4}
+  #filterPanel #filtersToggle[aria-expanded=true]{background:var(--ink);border-color:var(--ink);color:var(--canvas)}
+  .order-wrap{flex:1;min-width:0}
+  .select-wrap select{width:100%;max-width:none;font-size:16px}
+  .spectrum-tools{margin-left:0}
+  #filterPanel .spectrum-tools button{width:36px}
+  #density{display:none}
+  .shell{padding-top:12px}
+  .status{font-size:11px;min-height:26px}
+  .hero{border-radius:var(--r-lg);margin-top:6px}
+  .hero-visual{min-height:230px}
+  .hero-item:nth-child(1){width:40%;left:12%;top:9%}
+  .hero-item:nth-child(2){width:31%;right:9%;top:6%}
+  .hero-item:nth-child(3){width:30%;right:13%;bottom:5%}
+  .hero-item:only-child{left:30%;width:40%}
+  .hero-label{left:5px;right:5px;bottom:5px;padding:5px 8px;border-radius:9px;font-size:10px}
+  .hero-copy{padding:4px 22px 26px;gap:14px}
+  .hero h1{font-size:38px}
+  .hero .primary,.ghost{height:42px;padding:0 18px;font-size:13px}
+  .hero-meta{padding-top:16px;margin-top:4px}
+  .section{margin-top:32px}
+  .section-heading{margin-bottom:14px}
+  .section-heading h2{font-size:25px}
+  #collectionNote{display:none}
+  .collections{display:grid;grid-auto-flow:column;grid-auto-columns:116px;grid-template-columns:none;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:calc(var(--pad) * -1);padding:4px var(--pad) 8px;gap:10px}
+  .collections::-webkit-scrollbar{display:none}
+  .collection{scroll-snap-align:start;padding:10px 8px 13px}
+  .collection .media{width:84px}
+  .collection b{font-size:12px}
+  .featured,.product-grid,#products[data-density]:not(.spectrum-list){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .featured .product-card:nth-child(n+4){display:flex}
+  .featured .product-card:nth-child(n+5){display:none}
+  .product-card{padding:6px;border-radius:var(--r-md)}
+  .product-card:hover{transform:none}
+  .product-card .media{border-radius:10px}
+  .product-body{padding:10px 4px 2px;gap:5px}
+  .product-name,#products[data-density] .product-name{font-size:13px;min-height:35px}
+  .price{font-size:16px;min-height:20px}
+  .price.unknown{font-size:11.5px}
+  .old-price{font-size:11px;gap:5px}
+  .tag,.deal-tag{top:6px;height:21px;padding:0 7px;font-size:10px}
+  .tag{left:6px}.deal-tag{right:6px}
+  .view-btn{height:34px;padding:0 4px 0 12px;font-size:11.5px}
+  .view-btn span{width:26px;height:26px}
+  #products.spectrum-list .photo-btn{width:84px}
+  #products.spectrum-list .product-body{grid-template-columns:minmax(0,1fr);grid-template-areas:"name" "price" "sub" "id";padding:4px 6px}
+  #products.spectrum-list .price,#products.spectrum-list .old-price,#products.spectrum-list .price-caption{text-align:left;justify-content:flex-start}
+  #products.spectrum-list .variant-line{display:none}
+  .catalog-actions{width:100%}
+  .more{height:46px;padding:0 22px}
+  .footer{padding:32px 0 40px}
+  .footer-inner{grid-template-columns:1fr;gap:18px}
+  #detailDialog{padding:0 12px calc(40px + env(safe-area-inset-bottom,0px))}
+  .detail-top{flex-wrap:wrap;gap:8px;margin-inline:-12px;padding:10px 12px}
+  .detail-top>.muted{order:2;width:100%;font-size:11px}
+  .detail-nav{width:100%}
+  .detail-nav button{flex:1;justify-content:center;height:38px;padding:0 10px;font-size:12.5px}
+  .detail-nav .close-btn{flex:1.3}
+  .detail-main{border-radius:var(--r-lg)}
+  .thumb{width:62px;height:62px}
+  .detail-info,.detail-description{padding:20px;border-radius:var(--r-lg)}
+  .detail-info h2{font-size:28px}
+  .variants{max-height:240px}
+}
+@media (max-width:380px){
+  .header-inner{grid-template-columns:auto minmax(0,1fr) 38px 38px;gap:6px}
+  .brand-mark{width:34px;height:34px}
+  .header-inner>#configuracion,.header-inner>#themeMode{width:38px;min-width:38px;height:38px}
+  .hero h1{font-size:33px}
+}
+@media (hover:none){.product-card:hover .view-btn{background:var(--muted-bg);color:var(--ink-2)}.product-card:hover .view-btn span{transform:none}.product-card:hover .media img{transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (forced-colors:active){.product-card::before,.header::after{display:none}.primary{border:1px solid ButtonText}}
+
+/* SVG inline compatible con el iniciador: img-src blob:, sin data: ni fuentes externas. */
+.inline-ico{width:17px;height:17px;flex:none;display:block;color:inherit}
+#themeMode::before{content:"";box-sizing:border-box;width:16px;height:16px;flex:none;border:1.7px solid currentColor;border-radius:50%;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+.empty-ico{width:46px;height:46px;display:block;margin:0 auto 14px;color:var(--ink-4)}
+
+/* Presentación mínima: configuración fuera de la cabecera, tema inequívoco. */
+.header-inner{grid-template-columns:auto minmax(0,1fr) auto}
+.header-inner>#themeMode{grid-column:3;grid-row:1;width:auto;min-width:0;padding:0 12px;gap:6px;font-size:12px}
+#themeMode::before{display:none}#themeMode svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8}
+.footer{margin-top:20px;padding:20px 0 24px}.footer-inner{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px;font-size:12px;text-align:center}.footer-inner>p{margin:0}.footer a{color:inherit;text-decoration:underline;text-underline-offset:3px}.footer-config{min-height:36px;border:0;background:none;color:var(--ink-3);font-size:12px;padding:4px 8px;text-decoration:underline;text-underline-offset:3px}.footer-config:hover{color:var(--ink)}
+@media(max-width:720px){.header-inner{grid-template-columns:auto minmax(0,1fr) auto;gap:6px}.header-inner>#themeMode{height:40px;padding:0 8px;gap:4px;font-size:11px}.searchbox{min-width:0}.footer{padding:16px 0 22px}}
+
+
+:root{--canvas:#fcf8ef;--subtle:#fcf8ef;--primary:#85622e;--secondary:#ad8148;--info:#ad8148;--spectrum:linear-gradient(110deg,#85622e,#ad8148);--glass:color-mix(in srgb,#fcf8ef 95%,transparent)}
+:root[data-k-theme=dark]{--canvas:#26201a;--base:color-mix(in srgb,#26201a 85%,white);--primary:#e8c788;--secondary:#e8c788;--info:#e8c788;--glass:color-mix(in srgb,#26201a 95%,transparent)}
+.brand-mark{width:132px;height:64px;filter:none;background:#fcf8ef;border-radius:8px;padding:3px;box-sizing:border-box}.brand:hover .brand-mark{transform:none}.hero{background:#26201a}.hero::before{background:conic-gradient(from 210deg at 70% 55%,#85622e,#ad8148,#e8c788,#85622e);opacity:.6}.hero::after{background:radial-gradient(80% 90% at 12% 50%,#26201a 28%,#26201a99 65%,transparent)}.hero h1 strong{background:linear-gradient(100deg,#fff,#e8c788);background-clip:text;-webkit-background-clip:text;color:transparent}.hero p{color:#f4e9f1}.hero-meta{color:#e5d5e4}@media(max-width:720px){.brand-mark{width:92px;height:46px}.header-inner{gap:6px}}
+</style></head>
+<body>
+<header class="header"><div class="header-inner"><a id="brandHome" class="brand" href="#/" aria-label="Esla Store inicio"><svg class="brand-mark" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="100 150 1080 480">
+  <defs>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="0" y1="270" x2="0" y2="512">
+      <stop offset="0" stop-color="#FFF3D1"/><stop offset=".28" stop-color="#E8C788"/>
+      <stop offset=".52" stop-color="#B98A4C"/><stop offset=".7" stop-color="#F4DCA6"/>
+      <stop offset="1" stop-color="#9A6E37"/>
+    </linearGradient>
+    <linearGradient id="goldS" gradientUnits="userSpaceOnUse" x1="0" y1="560" x2="0" y2="606">
+      <stop offset="0" stop-color="#F3D9A3"/><stop offset="1" stop-color="#B38547"/>
+    </linearGradient>
+    <linearGradient id="lineL" gradientUnits="userSpaceOnUse" x1="110" y1="0" x2="405.10283687943263" y2="0"><stop offset="0" stop-color="#D9B57A" stop-opacity="0"/><stop offset=".85" stop-color="#F2D7A0"/><stop offset="1" stop-color="#D9B57A"/></linearGradient>
+    <linearGradient id="lineR" gradientUnits="userSpaceOnUse" x1="1162" y1="0" x2="831.0163120567377" y2="0"><stop offset="0" stop-color="#D9B57A" stop-opacity="0"/><stop offset=".85" stop-color="#F2D7A0"/><stop offset="1" stop-color="#D9B57A"/></linearGradient>
+    <radialGradient id="spark"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#FFE9B8"/><stop offset="1" stop-color="#E8B86A" stop-opacity="0"/></radialGradient>
+    <filter id="glow" x="-10%" y="-20%" width="120%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="5" result="b"/>
+      <feFlood flood-color="#E8B86A" flood-opacity=".35"/><feComposite in2="b" operator="in" result="g"/>
+      <feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <!-- ESLA: relleno dorado + filo oscuro que da volumen -->
+  <path d="M178.0 506.6836879432624V502.07659574468084Q178.0 500.7602836879433 179.3163120567376 500.7602836879433H182.93617021276597Q189.8468085106383 500.26666666666665 197.08652482269503 500.1843971631206Q204.32624113475177 500.1021276595745 210.24964539007092 498.45673758865246Q223.7418439716312 494.5078014184397 223.7418439716312 478.7120567375887V305.2879432624114Q223.7418439716312 288.9985815602837 204.49078014184397 284.55602836879433Q199.06099290780142 283.40425531914894 193.46666666666667 282.58156028368796H190.0113475177305Q188.69503546099293 282.58156028368796 188.69503546099293 281.26524822695035V277.3163120567376Q188.69503546099293 276.0 190.0113475177305 276.0H346.48794326241136Q349.44964539007094 276.0 350.7659574468085 277.0695035460993Q352.08226950354606 278.1390070921986 352.4113475177305 281.7588652482269L355.3730496453901 329.4751773049645Q355.3730496453901 331.12056737588654 352.9049645390071 331.12056737588654Q350.4368794326241 331.12056737588654 349.2851063829787 329.63971631205675Q348.29787234042556 327.9943262411348 346.73475177304965 317.62836879432626Q345.17163120567375 307.26241134751774 341.0581560283688 300.35177304964543Q336.9446808510638 293.44113475177306 326.5787234042553 291.63120567375887H257.9659574468085Q255.82695035460995 291.63120567375887 255.82695035460995 293.77021276595747V378.83687943262413Q255.82695035460995 380.4822695035461 257.4723404255319 380.4822695035461H314.4028368794326Q336.45106382978724 380.4822695035461 336.45106382978724 354.8141843971631Q336.45106382978724 353.49787234042554 337.7673758865248 353.49787234042554H341.7163120567376Q343.0326241134752 353.49787234042554 343.0326241134752 354.8141843971631V425.2368794326241Q343.0326241134752 426.5531914893617 341.7163120567376 426.5531914893617H337.7673758865248Q336.45106382978724 426.5531914893617 336.45106382978724 425.2368794326241Q336.45106382978724 400.88510638297873 322.30070921985816 397.1007092198582Q318.3517730496454 396.11347517730496 313.909219858156 396.11347517730496H257.4723404255319Q255.82695035460995 396.11347517730496 255.82695035460995 397.7588652482269V477.88936170212764Q255.82695035460995 490.22978723404253 267.1801418439716 491.87517730496455Q270.4709219858156 492.36879432624113 274.090780141844 492.36879432624113H328.8822695035461Q345.82978723404256 492.36879432624113 355.20851063829787 477.39574468085107Q361.954609929078 466.70070921985814 363.4354609929078 452.87943262411346Q363.92907801418437 448.2723404255319 368.37163120567374 448.2723404255319Q370.3460992907801 448.2723404255319 370.3460992907801 450.4113475177305L364.9163120567376 505.69645390070923Q363.92907801418437 508.0 362.6127659574468 508.0H179.3163120567376Q178.0 508.0 178.0 506.6836879432624ZM544.263829787234 277.9744680851064Q545.909219858156 277.9744680851064 545.909219858156 281.5943262411348L550.1872340425532 316.64113475177305Q550.845390070922 319.93191489361703 550.845390070922 320.83687943262413Q550.845390070922 321.7418439716312 548.295035460993 321.7418439716312Q545.7446808510638 321.7418439716312 545.0865248226951 321.0836879432625Q544.4283687943263 320.42553191489367 543.7702127659575 318.86241134751776Q543.1120567375887 317.29929078014186 542.2070921985816 315.3248226950355Q541.3021276595745 313.3503546099291 540.3148936170213 311.3758865248227Q536.8595744680852 303.8070921985816 529.4553191489362 296.40283687943264Q511.35602836879434 278.9617021276596 488.64964539007093 278.9617021276596Q474.9929078014185 278.9617021276596 462.81702127659577 287.8468085106383Q450.64113475177305 296.73191489361704 450.64113475177305 308.82553191489365Q450.64113475177305 320.91914893617025 455.16595744680853 329.804255319149Q459.690780141844 338.6893617021277 467.0950354609929 346.25815602836883Q474.49929078014185 353.82695035460995 484.04255319148933 360.73758865248226Q493.5858156028369 367.6482269503546 503.4581560283688 374.72340425531917Q529.6198581560284 392.9872340425532 540.6439716312057 405.9858156028369Q557.9205673758865 426.0595744680851 559.4014184397163 451.0695035460993Q559.4014184397163 479.04113475177303 537.9290780141844 495.74184397163117Q516.4567375886525 512.4425531914893 487.9914893617021 512.4425531914893Q469.72765957446813 512.4425531914893 458.95035460992915 508.74042553191487Q448.1730496453901 505.0382978723404 444.05957446808515 503.39290780141846Q439.9460992907802 501.74751773049644 438.0539007092199 501.74751773049644Q436.16170212765957 501.74751773049644 435.668085106383 501.91205673758867L427.60567375886524 503.55744680851063Q425.4666666666667 503.55744680851063 424.9730496453901 500.1021276595745Q420.20141843971635 459.29645390070925 420.20141843971635 456.7460992907802Q420.20141843971635 454.1957446808511 420.61276595744687 453.290780141844Q421.02411347517733 452.3858156028369 422.8340425531915 452.3858156028369Q427.44113475177306 452.3858156028369 431.2255319148936 465.54893617021276Q448.5021276595745 502.5702127659574 488.64964539007093 502.5702127659574Q507.07801418439715 502.5702127659574 520.1588652482269 491.3815602836879Q533.2397163120568 480.1929078014184 533.2397163120568 462.2581560283688Q533.2397163120568 433.62836879432626 499.01560283687945 408.94751773049643Q489.30780141843974 402.0368794326241 471.0439716312057 389.69645390070923Q452.78014184397165 377.35602836879434 441.92056737588655 365.01560283687945Q424.9730496453901 345.92907801418437 424.9730496453901 322.4822695035461Q424.9730496453901 299.0354609929078 443.6482269503546 284.06241134751775Q462.32340425531913 269.0893617021277 486.51063829787233 269.0893617021277Q499.01560283687945 269.0893617021277 514.0709219858156 273.3673758865248Q529.1262411347518 277.64539007092196 535.049645390071 279.1262411347518ZM602.6751773049646 508.0Q601.358865248227 508.0 601.358865248227 506.6836879432624V502.73475177304965Q601.358865248227 501.41843971631204 602.6751773049646 501.41843971631204H606.6241134751773Q620.7744680851064 501.41843971631204 631.3049645390071 495.4950354609929Q635.5829787234043 493.02695035460994 638.3801418439716 487.8439716312057Q641.177304964539 482.6609929078014 641.177304964539 476.2439716312057V302.1617021276596Q641.177304964539 291.9602836879433 628.0141843971631 286.5304964539007Q618.8 282.58156028368796 608.4340425531915 282.58156028368796H604.8141843971631Q603.4978723404255 282.58156028368796 603.4978723404255 281.26524822695035V277.3163120567376Q603.4978723404255 276.0 604.8141843971631 276.0H716.2070921985816Q717.5234042553191 276.0 717.5234042553191 277.3163120567376V281.26524822695035Q717.5234042553191 282.58156028368796 716.2070921985816 282.58156028368796H709.131914893617Q692.1843971631206 282.58156028368796 679.1858156028369 287.35319148936173Q675.4014184397163 288.66950354609935 674.3319148936171 291.713475177305Q673.2624113475177 294.7574468085106 673.2624113475177 302.1617021276596V484.6354609929078Q673.5914893617021 487.4326241134752 676.2241134751773 489.9007092198582Q678.8567375886524 492.36879432624113 682.1475177304965 492.36879432624113H747.1404255319148Q761.7843971631205 492.36879432624113 775.9347517730496 475.0921985815603Q779.7191489361702 470.48510638297876 785.313475177305 462.8340425531915Q790.9078014184397 455.1829787234043 792.2241134751773 454.1957446808511Q797.4893617021276 450.2468085106383 797.4893617021276 454.36028368794325Q797.4893617021276 455.34751773049646 796.995744680851 456.3347517730497L772.1503546099291 505.0382978723404Q770.6695035460992 508.0 768.6950354609928 508.0ZM906.7432624113475 506.6836879432624Q906.7432624113475 508.0 905.42695035461 508.0H821.3475177304964Q820.0312056737589 508.0 820.0312056737589 506.6836879432624V502.73475177304965Q820.0312056737589 501.41843971631204 822.1702127659574 501.41843971631204Q844.7120567375887 500.4312056737589 852.6099290780141 477.39574468085107L919.7418439716312 283.07517730496454Q919.9063829787234 282.7460992907802 919.9063829787234 282.25248226950356L918.0964539007092 276.82269503546104Q918.0964539007092 276.0 918.754609929078 276.0H951.6624113475177Q951.9914893617022 276.16453900709223 952.5673758865248 276.3290780141844Q953.1432624113475 276.4936170212766 953.4723404255319 277.3163120567376L1023.0723404255319 472.6241134751773Q1025.3758865248226 477.06666666666666 1026.7744680851065 480.686524822695Q1028.1730496453902 484.3063829787234 1029.9829787234044 487.26808510638296Q1033.931914893617 494.01418439716315 1042.981560283688 497.6340425531915Q1050.550354609929 501.41843971631204 1056.8028368794326 501.41843971631204Q1058.1191489361702 501.41843971631204 1058.1191489361702 502.8992907801418V506.6836879432624Q1058.1191489361702 508.0 1056.8028368794326 508.0H956.1049645390071Q954.7886524822695 508.0 954.7886524822695 506.6836879432624V502.73475177304965Q954.7886524822695 501.41843971631204 960.8765957446808 501.0893617021277Q966.9645390070922 500.7602836879433 970.9134751773049 500.4312056737589Q993.7843971631205 497.9631205673759 993.7843971631205 484.9645390070922Q993.7843971631205 483.97730496453903 993.4553191489362 482.6609929078014L968.6099290780141 412.5673758865248Q968.445390070922 412.23829787234047 967.9517730496453 411.086524822695Q965.977304964539 405.4921985815603 961.041134751773 405.4921985815603H902.6297872340425Q897.6936170212766 405.4921985815603 894.8964539007092 410.92198581560285Q894.4028368794326 412.07375886524824 894.4028368794326 412.23829787234047L869.7219858156028 484.4709219858156V485.9517730496454Q869.7219858156028 490.22978723404253 874.1645390070922 493.68510638297874Q884.2014184397163 501.41843971631204 901.1489361702128 501.41843971631204H905.42695035461Q906.7432624113475 501.41843971631204 906.7432624113475 502.73475177304965ZM955.4468085106382 387.22836879432623Q958.4085106382979 387.22836879432623 958.4085106382979 384.7602836879433Q958.4085106382979 383.44397163120567 957.7503546099291 381.7985815602837L933.2340425531914 314.3375886524823Q931.5886524822695 309.8950354609929 930.7659574468084 309.8950354609929Q929.9432624113475 309.8950354609929 928.1333333333333 314.5021276595745L905.0978723404255 381.7985815602837Q904.4397163120567 383.44397163120567 904.4397163120567 385.336170212766Q904.4397163120567 387.22836879432623 906.9078014184397 387.22836879432623Z" fill="url(#gold)" stroke="#7A5428" stroke-width="1.6" filter="url(#glow)"/>
+  <!-- ® -->
+  <circle cx="1078.6191489361702" cy="469.5" r="15" fill="none" stroke="#D9B57A" stroke-width="2"/>
+  <path d="M1070.263829787234 478.0Q1070.1673758865247 478.0 1070.1673758865247 477.7588652482269V477.6141843971631Q1070.1673758865247 477.5177304964539 1070.263829787234 477.5177304964539Q1070.3361702127659 477.5177304964539 1070.4929078014184 477.4936170212766Q1070.6496453900709 477.4695035460993 1070.818439716312 477.44539007092203Q1070.9872340425532 477.4212765957447 1071.1319148936168 477.39113475177305Q1071.2765957446807 477.3609929078014 1071.336879432624 477.34893617021277Q1072.5666666666666 477.0716312056738 1072.5666666666666 475.9503546099291V463.21843971631205Q1072.5666666666666 462.18156028368793 1071.7347517730495 461.74751773049644Q1071.2404255319148 461.4822695035461 1070.6737588652481 461.4822695035461H1070.2156028368793Q1070.1191489361702 461.4822695035461 1070.1191489361702 461.3858156028369V461.0964539007092Q1070.1191489361702 461.0 1070.263829787234 461.0L1076.8829787234042 460.8191489361702H1078.1007092198581Q1080.2347517730495 460.96382978723403 1081.6755319148936 462.3684397163121Q1083.1163120567376 463.7730496453901 1083.1163120567376 465.82872340425536Q1083.1163120567376 467.8843971631206 1081.404255319149 469.02978723404254Q1080.8737588652482 469.37943262411346 1080.2588652482268 469.6567375886525L1083.9120567375885 475.62482269503545Q1084.8645390070922 477.19219858156026 1086.468085106383 477.83120567375886Q1086.6007092198581 477.8673758865248 1086.6007092198581 478.0Q1086.6007092198581 478.3014184397163 1086.2028368794327 478.3014184397163Q1083.4900709219858 478.3014184397163 1081.886524822695 476.2397163120567Q1081.5368794326241 475.78156028368795 1081.1872340425532 475.2148936170213L1078.0645390070922 470.3198581560284L1075.1950354609928 470.1872340425532H1075.0985815602835Q1074.9177304964537 470.1872340425532 1074.9177304964537 470.35602836879434V475.9141843971631Q1074.9177304964537 476.577304964539 1075.2914893617021 476.9028368794326Q1075.6652482269503 477.22836879432623 1076.5815602836878 477.34893617021277Q1076.8226950354608 477.38510638297873 1077.1723404255317 477.45141843971635Q1077.5219858156026 477.5177304964539 1077.6485815602837 477.5177304964539Q1077.7751773049645 477.5177304964539 1077.7751773049645 477.6141843971631V477.9035460992908Q1077.7751773049645 478.0 1077.6787234042552 478.0ZM1074.9177304964537 461.67517730496456V468.98156028368794L1074.9418439716312 469.3432624113475Q1074.9780141843971 469.5964539007092 1075.1709219858155 469.60851063829784L1076.400709219858 469.6808510638298Q1079.7886524822695 469.6808510638298 1080.4879432624114 467.2695035460993Q1080.7170212765957 466.5099290780142 1080.7170212765957 465.53333333333336Q1080.7170212765957 463.62836879432626 1079.5294326241133 462.5312056737589Q1078.341843971631 461.4340425531915 1076.4971631205674 461.4340425531915Q1076.3283687943263 461.4340425531915 1076.1836879432624 461.4400709219858Q1076.0390070921985 461.4460992907801 1075.8943262411346 461.45212765957444Q1075.7496453900708 461.4581560283688 1075.5868794326238 461.46418439716314Q1075.4241134751771 461.47021276595746 1075.1709219858153 461.4762411347518Q1074.9177304964537 461.4822695035461 1074.9177304964537 461.67517730496456Z" fill="#D9B57A"/>
+  <!-- STORE y líneas -->
+  <path d="M469.70141843971635 559.3914893617022Q470.0276595744681 559.3914893617022 470.0276595744681 560.109219858156L470.8758865248227 567.0581560283688Q471.0063829787234 567.7106382978724 471.0063829787234 567.8900709219859Q471.0063829787234 568.0695035460993 470.5007092198582 568.0695035460993Q469.99503546099294 568.0695035460993 469.8645390070922 567.9390070921986Q469.7340425531915 567.8085106382979 469.6035460992908 567.4985815602837Q469.47304964539006 567.1886524822695 469.2936170212766 566.7971631205673Q469.1141843971631 566.4056737588653 468.9184397163121 566.0141843971631Q468.23333333333335 564.5134751773049 466.76524822695035 563.0453900709219Q463.17659574468087 559.5872340425532 458.6744680851064 559.5872340425532Q455.9666666666667 559.5872340425532 453.55248226950357 561.3489361702127Q451.13829787234044 563.1106382978724 451.13829787234044 565.5085106382978Q451.13829787234044 567.9063829787234 452.0354609929078 569.6680851063829Q452.9326241134752 571.4297872340426 454.4007092198582 572.9304964539008Q455.86879432624113 574.4312056737589 457.76099290780144 575.8014184397164Q459.65319148936175 577.1716312056737 461.61063829787236 578.5744680851063Q466.79787234042556 582.195744680851 468.98368794326245 584.7730496453901Q472.40921985815606 588.7531914893617 472.70283687943265 593.7120567375887Q472.70283687943265 599.2581560283688 468.44539007092203 602.5695035460993Q464.18794326241135 605.8808510638298 458.5439716312057 605.8808510638298Q454.922695035461 605.8808510638298 452.7858156028369 605.1468085106383Q450.6489361702128 604.4127659574468 449.83333333333337 604.0865248226951Q449.0177304964539 603.7602836879432 448.64255319148936 603.7602836879432Q448.26737588652486 603.7602836879432 448.1695035460993 603.7929078014184L446.57092198581563 604.1191489361702Q446.1468085106383 604.1191489361702 446.0489361702128 603.4340425531915Q445.10283687943263 595.3432624113475 445.10283687943263 594.8375886524823Q445.10283687943263 594.3319148936171 445.1843971631206 594.1524822695036Q445.26595744680856 593.9730496453901 445.6248226950355 593.9730496453901Q446.5382978723404 593.9730496453901 447.2886524822695 596.5829787234043Q450.71418439716314 603.9234042553192 458.6744680851064 603.9234042553192Q462.32836879432625 603.9234042553192 464.92198581560285 601.704964539007Q467.51560283687945 599.4865248226951 467.51560283687945 595.9304964539007Q467.51560283687945 590.2539007092198 460.7297872340426 585.3602836879433Q458.80496453900713 583.9900709219858 455.18368794326244 581.5432624113475Q451.56241134751775 579.0964539007092 449.40921985815606 576.6496453900709Q446.0489361702128 572.8652482269504 446.0489361702128 568.2163120567376Q446.0489361702128 563.5673758865248 449.7517730496454 560.5985815602837Q453.45460992907806 557.6297872340425 458.2503546099291 557.6297872340425Q460.7297872340426 557.6297872340425 463.7148936170213 558.4780141843971Q466.70000000000005 559.3262411347517 467.8744680851064 559.6198581560284ZM519.6489361702128 603.9560283687944Q519.6489361702128 603.6950354609929 519.9425531914893 603.6950354609929H520.8560283687943Q524.0531914893617 603.6950354609929 525.9943262411348 602.3248226950354Q527.9354609929078 600.9546099290781 527.9354609929078 599.1276595744681V563.0127659574468Q527.9354609929078 562.327659574468 527.6581560283688 562.2460992907802Q527.3808510638298 562.1645390070922 526.9893617021277 562.0992907801418H514.4617021276596Q511.42765957446807 562.7517730496454 510.48156028368794 566.7645390070923Q509.9595744680851 568.9177304964539 509.86170212765956 569.5212765957447Q509.76382978723404 570.1248226950355 509.5028368794326 570.1248226950355H508.91560283687943Q508.71985815602835 570.1248226950355 508.71985815602835 569.9943262411348V568.9177304964539L509.9269503546099 558.7390070921986Q510.122695035461 557.7276595744681 510.57943262411345 557.7276595744681Q511.03617021276597 557.7276595744681 511.5581560283688 558.3638297872341Q512.0801418439717 559.0 513.5482269503547 559.0H548.7170212765957Q550.1198581560284 559.0 550.4134751773049 558.6737588652481Q550.7070921985816 558.3475177304964 550.968085106383 558.0375886524823Q551.2290780141844 557.7276595744681 551.6368794326241 557.7276595744681Q552.0446808510638 557.7276595744681 552.1588652482269 558.0539007092199Q552.2730496453901 558.3801418439716 552.3382978723404 558.7390070921986L553.5453900709219 568.9177304964539V569.9943262411348Q553.5453900709219 570.1248226950355 553.3496453900709 570.1248226950355H552.7624113475177Q552.5014184397163 570.1248226950355 552.4035460992908 569.6354609929078Q551.8815602836879 566.3730496453901 550.9028368794327 564.4645390070923Q549.9241134751774 562.5560283687944 547.8035460992908 562.0992907801418H535.2432624113475Q534.8517730496454 562.1645390070922 534.5744680851064 562.2460992907802Q534.2971631205673 562.327659574468 534.2971631205673 563.0127659574468V599.1276595744681Q534.2971631205673 600.9546099290781 536.2382978723404 602.3248226950354Q538.1794326241135 603.6950354609929 541.3765957446808 603.6950354609929H542.322695035461Q542.5836879432624 603.6950354609929 542.5836879432624 603.9560283687944V604.7390070921986Q542.5836879432624 605.0 542.322695035461 605.0H519.9099290780142Q519.6489361702128 605.0 519.6489361702128 604.7390070921986ZM616.281560283688 605.8808510638298Q610.9312056737589 605.8808510638298 606.0702127659575 604.1517730496454Q599.4148936170213 601.7375886524823 595.3695035460993 597.0070921985815Q590.2148936170213 590.9716312056737 590.2148936170213 581.7063829787234Q590.2148936170213 575.0184397163121 593.6404255319148 569.5212765957447Q597.0659574468085 564.0241134751773 603.117730496454 560.8269503546098Q609.1695035460993 557.6297872340425 616.1347517730496 557.6297872340425Q623.1 557.6297872340425 628.613475177305 560.7290780141843Q634.12695035461 563.8283687943263 637.4546099290781 569.2439716312057Q640.7822695035461 574.6595744680851 640.7822695035461 580.9723404255319Q640.7822695035461 587.2851063829787 637.4872340425532 592.9780141843971Q634.1921985815603 598.6709219858157 628.4503546099291 602.1943262411347Q625.6120567375887 603.9234042553192 622.2517730496454 604.9021276595745Q618.8914893617022 605.8808510638298 616.281560283688 605.8808510638298ZM616.67304964539 603.4666666666667Q625.0248226950355 603.4666666666667 629.6900709219858 597.0723404255319Q633.8985815602837 591.2978723404256 633.8985815602837 582.3262411347519Q633.8985815602837 573.354609929078 628.7439716312057 566.8624113475178Q626.231914893617 563.6978723404255 622.5943262411347 561.7893617021277Q618.9567375886525 559.8808510638298 615.2539007092198 559.8808510638298Q611.5510638297873 559.8808510638298 609.1858156028369 560.6964539007092Q606.8205673758865 561.5120567375886 604.8957446808511 562.9312056737589Q602.9709219858156 564.3503546099291 601.5028368794326 566.3078014184398Q600.0347517730497 568.2652482269503 599.0560283687944 570.5489361702128Q597.0659574468085 575.2468085106383 597.0659574468085 580.6624113475177Q597.0659574468085 586.0780141843971 599.4638297872341 591.4120567375887Q601.8617021276596 596.7460992907802 606.3312056737589 600.1063829787234Q610.8007092198582 603.4666666666667 616.67304964539 603.4666666666667ZM677.0602836879433 605.0Q676.7992907801419 605.0 676.7992907801419 604.3475177304964V603.9560283687944Q676.7992907801419 603.6950354609929 677.0602836879433 603.6950354609929Q677.2560283687943 603.6950354609929 677.6801418439716 603.6297872340426Q678.1042553191489 603.5645390070922 678.5609929078014 603.4992907801418Q679.017730496454 603.4340425531915 679.4092198581561 603.3524822695035Q679.8007092198582 603.2709219858156 679.9638297872341 603.2382978723405Q683.2914893617021 602.4879432624114 683.2914893617021 599.4539007092199V565.0028368794326Q683.2914893617021 562.1971631205673 681.0404255319149 561.022695035461Q679.7028368794327 560.3049645390071 678.1695035460993 560.3049645390071H676.9297872340426Q676.6687943262411 560.3049645390071 676.6687943262411 560.0439716312056V559.2609929078014Q676.6687943262411 559.0 677.0602836879433 559.0L694.9709219858156 558.5106382978723H698.2659574468086Q704.0404255319149 558.9021276595745 707.9390070921986 562.7028368794327Q711.8375886524823 566.5035460992908 711.8375886524823 572.0659574468085Q711.8375886524823 577.6283687943262 707.2049645390072 580.7276595744681Q705.7695035460993 581.6737588652483 704.1056737588652 582.4241134751774L713.990780141844 598.57304964539Q716.568085106383 602.8141843971631 720.9070921985816 604.5432624113475Q721.2659574468086 604.641134751773 721.2659574468086 605.0Q721.2659574468086 605.8156028368794 720.1893617021277 605.8156028368794Q712.8489361702128 605.8156028368794 708.5099290780142 600.2368794326242Q707.5638297872341 598.9971631205674 706.6177304964539 597.4638297872341L698.168085106383 584.2184397163121L690.4035460992908 583.8595744680852H690.1425531914894Q689.6531914893617 583.8595744680852 689.6531914893617 584.3163120567376V599.3560283687943Q689.6531914893617 601.1503546099291 690.6645390070922 602.0312056737589Q691.6758865248228 602.9120567375886 694.1553191489362 603.2382978723405Q694.8078014184398 603.336170212766 695.7539007092199 603.5156028368795Q696.7 603.6950354609929 697.0425531914893 603.6950354609929Q697.3851063829787 603.6950354609929 697.3851063829787 603.9560283687944V604.7390070921986Q697.3851063829787 605.0 697.1241134751773 605.0ZM689.6531914893617 560.82695035461V580.5971631205674L689.7184397163121 581.5758865248227Q689.8163120567376 582.2609929078014 690.3382978723405 582.2936170212766L693.6659574468085 582.4893617021277Q702.8333333333334 582.4893617021277 704.7255319148936 575.9645390070922Q705.345390070922 573.909219858156 705.345390070922 571.2666666666667Q705.345390070922 566.1120567375887 702.131914893617 563.1432624113475Q698.918439716312 560.1744680851064 693.92695035461 560.1744680851064Q693.4702127659575 560.1744680851064 693.0787234042554 560.190780141844Q692.6872340425532 560.2070921985816 692.2957446808512 560.2234042553191Q691.904255319149 560.2397163120568 691.4638297872341 560.2560283687943Q691.0234042553192 560.2723404255319 690.3382978723405 560.2886524822695Q689.6531914893617 560.3049645390071 689.6531914893617 560.82695035461ZM752.8787234042553 604.7390070921986V603.8255319148936Q752.8787234042553 603.5645390070922 753.1397163120567 603.5645390070922H753.8574468085106Q755.2276595744681 603.4666666666667 756.6631205673759 603.450354609929Q758.0985815602837 603.4340425531915 759.2730496453901 603.1078014184397Q761.9482269503546 602.3248226950354 761.9482269503546 599.1929078014184V564.8070921985816Q761.9482269503546 561.577304964539 758.1312056737588 560.6964539007092Q757.054609929078 560.468085106383 755.945390070922 560.3049645390071H755.2602836879432Q754.9992907801418 560.3049645390071 754.9992907801418 560.0439716312056V559.2609929078014Q754.9992907801418 559.0 755.2602836879432 559.0H786.2858156028369Q786.8730496453901 559.0 787.1340425531914 559.2120567375887Q787.3950354609929 559.4241134751774 787.4602836879433 560.1418439716313L788.0475177304965 569.6028368794326Q788.0475177304965 569.9290780141844 787.5581560283688 569.9290780141844Q787.0687943262411 569.9290780141844 786.8404255319149 569.6354609929078Q786.6446808510639 569.309219858156 786.3347517730497 567.2539007092198Q786.0248226950355 565.1985815602837 785.2092198581561 563.8283687943263Q784.3936170212766 562.4581560283688 782.3382978723404 562.0992907801418H768.7340425531914Q768.3099290780142 562.0992907801418 768.3099290780142 562.5234042553192V579.3900709219859Q768.3099290780142 579.7163120567376 768.6361702127659 579.7163120567376H779.9241134751774Q784.295744680851 579.7163120567376 784.295744680851 574.6269503546099Q784.295744680851 574.3659574468085 784.5567375886525 574.3659574468085H785.3397163120567Q785.6007092198581 574.3659574468085 785.6007092198581 574.6269503546099V588.5900709219858Q785.6007092198581 588.8510638297872 785.3397163120567 588.8510638297872H784.5567375886525Q784.295744680851 588.8510638297872 784.295744680851 588.5900709219858Q784.295744680851 583.7617021276595 781.4900709219858 583.0113475177305Q780.7070921985816 582.8156028368794 779.8262411347517 582.8156028368794H768.6361702127659Q768.3099290780142 582.8156028368794 768.3099290780142 583.1418439716313V599.0297872340426Q768.3099290780142 601.4765957446808 770.5609929078014 601.8028368794327Q771.213475177305 601.9007092198582 771.9312056737589 601.9007092198582H782.795035460993Q786.1553191489362 601.9007092198582 788.0148936170212 598.931914893617Q789.3524822695035 596.8113475177305 789.6460992907802 594.0709219858156Q789.7439716312057 593.1574468085106 790.6248226950355 593.1574468085106Q791.0163120567375 593.1574468085106 791.0163120567375 593.581560283688L789.9397163120567 604.5432624113475Q789.7439716312057 605.0 789.4829787234042 605.0H753.1397163120567Q752.8787234042553 605.0 752.8787234042553 604.7390070921986Z" fill="url(#goldS)"/>
+  <line x1="110" y1="582" x2="405.10283687943263" y2="582" stroke="url(#lineL)" stroke-width="3"/>
+  <line x1="831.0163120567377" y1="582" x2="1162" y2="582" stroke="url(#lineR)" stroke-width="3"/>
+  <!-- Destello sobre la A -->
+  <g transform="translate(958.1191489361702,285)">
+    <circle r="40" fill="url(#spark)"/>
+    <path d="M0,-130 L3.2,-4 L150,0 L3.2,4 L0,120 L-3.2,4 L-125,0 L-3.2,-4 Z" fill="#FFF4DA"/>
+    <path d="M0,-34 L8,-8 L34,0 L8,8 L0,34 L-8,8 L-34,0 L-8,-8 Z" fill="#FFFFFF"/>
+  </g>
+</svg></a><div class="searchbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="search" type="search" placeholder="¿Qué estás buscando?" aria-label="Buscar productos, SKU o referencia" autocomplete="off" spellcheck="false"><button id="clear" type="button" hidden aria-label="Limpiar búsqueda">×</button></div><button class="sync" id="refresh" type="button" title="Consultar nuevas publicaciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M5 8a8 8 0 0 1 13-3l2 3M19 16a8 8 0 0 1-13 3l-2-3"/></svg><span>Actualizar</span></button><button id="themeMode" class="sync" type="button" aria-label="Cambiar tema" title="Cambiar tema">Tema: auto</button></div><nav class="nav" aria-label="Navegación de tienda"><div class="nav-inner"><a href="#catalogo" data-collection="all">Todos los productos</a><a href="#colecciones">Colecciones</a><a href="#catalogo" data-collection="multi">Con variantes</a><a href="#catalogo" data-collection="sale" id="pricedNav" hidden>Ofertas</a></div></nav><div class="toolbar" id="filterPanel"><button id="filtersToggle" type="button" aria-expanded="false"><svg class="inline-ico" aria-hidden="true" focusable="false" xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><path d='M4 6h16M7 12h10M10 18h4'/></svg>Filtros</button><div class="segmented" role="group" aria-label="Presentación"><button id="grouped" aria-pressed="true">Agrupados</button><button id="individual" aria-pressed="false">Individuales</button></div><label class="select-wrap order-wrap"><span>Ordenar</span><select id="sort"><option value="position">Relevancia</option><option value="az">Nombre A–Z</option><option value="za">Nombre Z–A</option><option value="low">Precio menor</option><option value="high">Precio mayor</option></select></label><label class="select-wrap"><span>Categoría</span><select id="category"><option value="">Todas</option></select></label><label class="select-wrap"><span>Precio</span><select id="priceFilter"><option value="">Todos</option><option value="sale">En oferta</option><option value="priced">Con precio</option><option value="missing">Por consultar</option></select></label><label class="select-wrap" hidden><span>Color</span><select id="color"><option value="">Todos los colores</option></select></label><label class="select-wrap" hidden><span>Talla</span><select id="talla"><option value="">Todas las tallas</option></select></label><div class="spectrum-tools"><button id="gridView" type="button" aria-pressed="true" title="Cuadrícula"><svg class="inline-ico" aria-hidden="true" focusable="false" xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><rect x='3.5' y='3.5' width='7' height='7' rx='1.6'/><rect x='13.5' y='3.5' width='7' height='7' rx='1.6'/><rect x='3.5' y='13.5' width='7' height='7' rx='1.6'/><rect x='13.5' y='13.5' width='7' height='7' rx='1.6'/></svg>Cuadrícula</button><button id="listView" type="button" aria-pressed="false" title="Lista"><svg class="inline-ico" aria-hidden="true" focusable="false" xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><rect x='3.5' y='4' width='5' height='5' rx='1.2'/><rect x='3.5' y='15' width='5' height='5' rx='1.2'/><path d='M12 6.5h8.5M12 17.5h8.5'/></svg>Lista</button><select id="density" aria-label="Productos por fila" title="Productos por fila"><option value="3">3 por fila</option><option value="4">4 por fila</option><option value="5" selected>5 por fila</option><option value="6">6 por fila</option></select></div></div></header>
+<main class="shell"><div id="status" class="status" role="status" aria-live="polite"><span class="status-dot"></span><span id="statusText">Abriendo almacén local…</span></div><div id="error" class="notice" hidden role="alert"></div>
+<div id="content" hidden><section id="home"><section class="hero"><div class="hero-copy"><span class="eyebrow"><span class="spark">✦</span> Descubre Esla Store</span><h1>Detalles que <strong>hacen la diferencia.</strong></h1><p>Descubre nuestras categorías, compara precios y encuentra la opción que más te guste.</p><div class="hero-cta"><a class="primary" href="#catalogo" data-collection="sale">Explorar ofertas <span aria-hidden="true">→</span></a><a class="ghost" href="#catalogo" data-collection="all">Ver catálogo</a></div><div class="hero-meta"><span><b id="heroCount">—</b> productos</span><span><b id="heroImages">—</b> en oferta</span></div></div><div id="heroVisual" class="hero-visual" aria-label="Productos destacados del catálogo"></div></section>
+<section id="colecciones" class="section"><div class="section-heading"><div><span class="overline">Descubre a tu manera</span><h2>Compra por categoría</h2></div><span class="muted" id="collectionNote">Categorías del catálogo</span></div><div id="collections" class="collections"></div></section>
+<section class="section featured-section"><div class="section-heading"><div><span class="overline">Precio especial</span><h2>Ofertas destacadas</h2></div><a href="#catalogo" data-collection="sale" class="textlink">Ver todas las ofertas <span aria-hidden="true">→</span></a></div><div id="featured" class="featured"></div></section></section>
+<section id="catalogo" class="section catalog"><div class="section-heading catalog-heading"><div><span class="overline">Esla Store</span><h2 id="catalogTitle">Todos los productos</h2><p id="resultCount" class="muted" aria-live="polite"></p></div><div class="catalog-actions"><button id="reset" class="textlink" hidden>Restablecer filtros</button><button id="copySearch" type="button"><svg class="inline-ico" aria-hidden="true" focusable="false" xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'><path d='M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1'/><path d='M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1'/></svg>Copiar enlace</button></div></div><div id="activeChips"></div><p id="routeStatus" role="status"></p><input id="shareFallback" aria-label="Enlace para copiar" readonly hidden><p class="catalog-note" id="catalogNote"></p><div id="products" class="product-grid"></div><div id="empty" class="empty" hidden><svg class="empty-ico" aria-hidden="true" focusable="false" xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.4' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='m20 20-3.5-3.5M8.5 11h5'/></svg><h3>No encontramos productos</h3><p>Prueba otra búsqueda o vuelve a ver el catálogo completo.</p><button class="primary" id="emptyReset">Ver todos</button></div><div class="more-wrap"><button id="more" class="more" hidden>Ver más productos <span aria-hidden="true">↓</span></button><span id="shown" class="muted"></span></div></section></div></main>
+<footer class="footer"><div class="footer-inner"><p>Desarrollado con ❤️ por <a href="https://kobaltsoftware.co/" target="_blank" rel="noopener noreferrer">kobaltsoftware.co</a></p><p>Catálogo asociado de Kobalt Store · <a href="https://kobalt.app/">Más tiendas</a></p><div id="footerConfig"></div></div></footer>
+<dialog id="detailDialog" aria-labelledby="detailTitle"><div id="detail"></div></dialog></body></html>
