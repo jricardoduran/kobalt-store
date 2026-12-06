@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Castings de voces · Kobalt Red</title>
+<style>
+@font-face{font-family:Pix;src:url(pixelify.woff2) format('woff2');font-weight:700}
+:root{--ink:#07101e;--navy:#152d46;--cyan:#73e4f0;--yellow:#ffd25a;--muted:#9fb3d1}
+*{box-sizing:border-box}html,body{margin:0;font-variant-ligatures:none;height:100%;background:var(--ink);color:#fff;font-family:Pix,ui-monospace,monospace}
+.app{display:flex;height:100dvh;gap:12px;padding:12px}
+.stage{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;gap:10px}
+video{max-height:calc(100dvh - 80px);max-width:100%;aspect-ratio:9/16;background:#000;image-rendering:pixelated;border:3px solid var(--navy)}
+.ctrl{display:flex;gap:8px}
+button{font:inherit;cursor:pointer;border:0;color:#fff;background:var(--navy);padding:8px 12px;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)}
+button:hover{background:#21456a}button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+aside{flex:0 0 clamp(150px,32vw,320px);display:flex;flex-direction:column;gap:8px;min-height:0}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tabs button{padding:8px 4px;line-height:1.1;font-size:14px}.tabs button small{display:block;color:var(--muted);font-size:11px}
+.tabs button[aria-selected=true]{background:var(--yellow);color:var(--ink)}.tabs button[aria-selected=true] small{color:var(--navy)}
+ol{list-style:none;margin:0;padding:0;overflow:auto;display:flex;flex-direction:column;gap:5px}
+ol button{width:100%;text-align:left;display:flex;gap:8px;align-items:baseline;font-size:15px}
+ol button b{color:var(--yellow);min-width:2ch}ol button span small{display:block;color:var(--muted);font-size:11px}
+ol button.on{background:var(--cyan);color:var(--ink)}ol button.on b{color:var(--ink)}ol button.on small{color:var(--navy)}
+@media (max-width:560px){ol button span small{display:none}ol button{font-size:13px}}
+</style></head><body>
+<div class="app">
+  <main class="stage"><video id="v" controls playsinline preload="metadata"></video>
+    <div class="ctrl"><button id="prev" aria-label="Voz anterior">◀ Anterior</button><button id="next" aria-label="Voz siguiente">Siguiente ▶</button></div></main>
+  <aside><div class="tabs" role="tablist"></div><ol id="list" aria-label="Voces"></ol></aside>
+</div>
+<script>
+const SETS=[{"key":"c1","label":"Casting 1","sub":"Voces TTS","voices":[{"n":1,"name":"Jorge","origin":"México","t":3.5},{"n":2,"name":"Álvaro","origin":"España","t":17.333},{"n":3,"name":"Gonzalo","origin":"Colombia","t":30.567},{"n":4,"name":"Tomás","origin":"Argentina","t":43.167},{"n":5,"name":"Lorenzo","origin":"Chile","t":56.5},{"n":6,"name":"Alonso","origin":"EE. UU. (latino)","t":69.167},{"n":7,"name":"Alex","origin":"Perú","t":83.833},{"n":8,"name":"Sebastián","origin":"Venezuela","t":98.867},{"n":9,"name":"Mateo","origin":"Uruguay","t":111.933},{"n":10,"name":"Manuel","origin":"Cuba","t":124.433},{"n":11,"name":"Juan","origin":"Costa Rica","t":139.3},{"n":12,"name":"Andrew","origin":"Multilingüe","t":154.167},{"n":13,"name":"Brian","origin":"Multilingüe","t":167.767},{"n":14,"name":"Alex","origin":"Kokoro 82M","t":182.133},{"n":15,"name":"Santa","origin":"Kokoro 82M","t":193.133},{"n":16,"name":"Davefx","origin":"España","t":204.167},{"n":17,"name":"Carlfm","origin":"España","t":215.767},{"n":18,"name":"Sharvard","origin":"España","t":228.267},{"n":19,"name":"Ald","origin":"México","t":240.767},{"n":20,"name":"MMS","origin":"Meta MMS","t":255.433},{"n":21,"name":"CSS10","origin":"Coqui VITS","t":267.867}],"end":278.6666666666667,"src":"c1.mp4"},{"key":"c2","label":"Casting 2","sub":"Clones y diseño","voices":[{"n":13,"name":"Brian","origin":"Referencia del casting 1","t":3.5},{"n":22,"name":"Chatterbox","origin":"Clon · narrador 4589","t":17.867},{"n":23,"name":"Chatterbox","origin":"Clon · narrador 8630","t":27.267},{"n":24,"name":"Chatterbox","origin":"Clon · narrador 1075","t":36.467},{"n":25,"name":"Qwen3-TTS","origin":"Clon · narrador 4589","t":44.667},{"n":26,"name":"Qwen3-TTS","origin":"Clon · narrador 8630","t":53.567},{"n":27,"name":"Qwen3-TTS","origin":"Clon · narrador 1075","t":62.133},{"n":28,"name":"Locutor de radio mexicano","origin":"Voz diseñada por texto","t":70.2},{"n":29,"name":"Narrador español","origin":"Voz diseñada por texto","t":77.967},{"n":30,"name":"Creador de contenido latino","origin":"Voz diseñada por texto","t":87.8}],"end":97.63333333333334,"src":"c2.mp4"},{"key":"c3","label":"Casting 3","sub":"ElevenLabs","voices":[{"n":13,"name":"Brian","origin":"Referencia · casting 1","t":3.5},{"n":28,"name":"Locutor de radio mexicano","origin":"Finalista · casting 2","t":13.767},{"n":29,"name":"Narrador español","origin":"Finalista · casting 2","t":21.533},{"n":30,"name":"Creador de contenido latino","origin":"Finalista · casting 2","t":31.367},{"n":31,"name":"Antonio · Confident","origin":"ElevenLabs · latino · 1,369 M car./año","t":41.2},{"n":32,"name":"Mario · Animated","origin":"ElevenLabs · latino · 623 M car./año","t":49.2},{"n":33,"name":"David · Energetic","origin":"ElevenLabs · mexicano · 618 M car./año","t":53.067},{"n":34,"name":"Alejandro B. · Warm","origin":"ElevenLabs · mexicano · 427 M car./año","t":59.933},{"n":35,"name":"David · Deep","origin":"ElevenLabs · latino · 324 M car./año","t":64.9},{"n":36,"name":"Rada · Relaxed","origin":"ElevenLabs · latino · 251 M car./año","t":72.7},{"n":37,"name":"Zabra · Energetic","origin":"ElevenLabs · latino · 217 M car./año","t":76.967},{"n":38,"name":"Oliver Prada","origin":"ElevenLabs · latino · 206 M car./año","t":87.1},{"n":39,"name":"Jaider · Clear","origin":"ElevenLabs · latino · 149 M car./año","t":97.333},{"n":40,"name":"David · Clear","origin":"ElevenLabs · latino · 142 M car./año","t":105.533},{"n":41,"name":"David · Intense","origin":"ElevenLabs · latino · 137 M car./año","t":113.567},{"n":42,"name":"Francisco · Friendly","origin":"ElevenLabs · latino · 119 M car./año","t":124.167},{"n":43,"name":"El Faraon · Fresh","origin":"ElevenLabs · latino · 117 M car./año","t":129.6},{"n":44,"name":"Diego · Narrative","origin":"ElevenLabs · latino · 114 M car./año","t":138.233},{"n":45,"name":"JC · Energetic","origin":"ElevenLabs · latino · 113 M car./año","t":145.533},{"n":46,"name":"Brian · Social","origin":"ElevenLabs · latino · 108 M car./año","t":155.733}],"end":164.73333333333332,"src":"c3.mp4"}];
+const v=document.getElementById('v'),list=document.getElementById('list'),tabs=document.querySelector('.tabs');
+let cur=SETS[SETS.length-1];
+function voiceIdx(){const t=v.currentTime;let k=-1;cur.voices.forEach((x,i)=>{if(t>=x.t-0.05&&t<(cur.voices[i+1]?.t??cur.end))k=i});return k}
+function go(i){i=Math.max(0,Math.min(cur.voices.length-1,i));v.currentTime=cur.voices[i].t+0.01;v.play()}
+function paint(){const k=voiceIdx();[...list.children].forEach((li,i)=>{const b=li.firstChild;const on=i===k;if(b.classList.contains('on')!==on){b.classList.toggle('on',on);if(on)b.scrollIntoView({block:'nearest'})}})}
+function load(s,autoplay){cur=s;v.src=s.src;
+  [...tabs.children].forEach(b=>b.setAttribute('aria-selected',b.dataset.k===s.key));
+  list.innerHTML='';s.voices.forEach((x,i)=>{const li=document.createElement('li'),b=document.createElement('button');
+    b.innerHTML='<b>'+String(x.n).padStart(2,'0')+'</b><span>'+x.name+'<small>'+x.origin+'</small></span>';b.onclick=()=>go(i);li.append(b);list.append(li)});
+  if(autoplay)v.play().catch(()=>{});}
+SETS.forEach(s=>{const b=document.createElement('button');b.role='tab';b.dataset.k=s.key;b.innerHTML=s.label+'<small>'+s.sub+'</small>';b.onclick=()=>load(s,true);tabs.append(b)});
+document.getElementById('prev').onclick=()=>{const k=voiceIdx();go(k<0?0:(v.currentTime-cur.voices[k].t>1.5?k:k-1))};
+document.getElementById('next').onclick=()=>go(voiceIdx()+1);
+document.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();go(voiceIdx()+1)}if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.preventDefault();document.getElementById('prev').click()}});
+v.addEventListener('timeupdate',paint);load(cur,false);
+</script></body></html>
