@@ -1,0 +1,4 @@
+# Kobalt.app 0.4 — software para ti y tu negocio
+La portada se compone en la semilla universal. Los ejemplos son propuestas de desarrollo, no una lista de apps ya comercializadas. El directorio reutiliza la trayectoria Afiliados, se carga al abrir Configuración tras el acceso local ADMIN / 12345. No hay autenticación de servidor: las rutas de tiendas siguen públicas y el directorio no es confidencial. No se modifica el núcleo ni las localidades existentes. Se conserva el enrutamiento relativo, el resolvedor y las referencias históricas.
+Generar: node experimentos/portada-kobalt-app/generar.cjs entrega
+Instalar: respaldar los archivos de la raíz de kobalt.app y sustituir index.html, resolvedor.js y .htaccess (este último sin cambios respecto a 0.3; conservar reglas propias). La versión del resolvedor cambia para que el navegador adquiera la nueva entrada; puede requerir una segunda recarga. No borrar IndexedDB. No instalar en kobalt.store.

@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const root=path.resolve(__dirname,'../..'),out=path.resolve(process.argv[2]),raw='https://raw.githubusercontent.com/jricardoduran/kobalt-store/main/';
+(async()=>{
+ const html=fs.readFileSync(path.join(out,'index.html')),sw=fs.readFileSync(path.join(out,'resolvedor.js'));
+ const server=http.createServer((q,r)=>{const p=new URL(q.url,'http://localhost').pathname;if(p==='/resolvedor.js')return r.writeHead(200,{'Content-Type':'application/javascript'}).end(sw);if(p==='/'||p==='/index.html'||/^\/@[a-z0-9-]+\/?$/.test(p))return r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(html);r.writeHead(404).end()});
+ await new Promise(ok=>server.listen(0,'127.0.0.1',ok));const origin='http://127.0.0.1:'+server.address().port,b=await chromium.launch();try{
+ const c=await b.newContext({viewport:{width:390,height:844}}),p=await c.newPage(),errors=[],requests=[];p.on('pageerror',e=>errors.push(e.message));
+ await c.route(raw+'**',async r=>{const rel=new URL(r.request().url()).pathname.split('/main/')[1],f=path.resolve(root,rel||'');requests.push(rel);if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return r.fulfill({status:404,headers:{'Access-Control-Allow-Origin':'*'}});return r.fulfill({status:200,path:f,headers:{'Access-Control-Allow-Origin':'*','Content-Type':'application/octet-stream'}})});
+ await p.goto(origin);await p.locator('#configOpen').waitFor();assert.match(await p.locator('h1').innerText(),/Creamos software/);assert.equal(await p.locator('.sector').count(),9);assert.equal(await p.locator('#organizaciones a').count(),0);assert(!requests.includes('afiliados/afiliados.k5b'));assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ await p.locator('#configOpen').click();await p.locator('#configUser').fill('ADMIN');await p.locator('#configPassword').fill('mal');await p.locator('#configLogin button').click();assert(await p.locator('#configError').isVisible());assert.equal(await p.locator('#organizaciones a').count(),0);
+ await p.locator('#configPassword').fill('12345');await p.locator('#configLogin button').click();await p.locator('#organizaciones a[href="/@by-moni"]').waitFor();assert((await p.locator('#organizaciones a').count())>=5);assert.equal(await p.locator('#organizaciones a[href="/@click-and-go"] strong').innerText(),'Click & Go!');
+ await p.locator('#configClose').click();await p.locator('#appConfig').waitFor({state:'hidden'});assert.equal(await p.locator('#organizaciones a').count(),0);
+ await p.goto(origin+'/@by-moni#/producto/W-45917?t=kobalt-store-05');await p.locator('#detailDialog').waitFor({state:'visible',timeout:90000});assert.equal(await p.title(),'By Moni — Catálogo y ofertas');assert(!p.url().includes('t=kobalt-store-05'));assert.equal(await p.locator('footer a[href="https://kobalt.app/"]').count(),0);assert(await p.locator('link[data-kipu-brand-icon]').count());assert.deepEqual(errors,[]);
+ console.log('PASS portada pública, directorio bajo configuración, credenciales, navegación, favicon y ruta mínima.');
+ }finally{await b.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});

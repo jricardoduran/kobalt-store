@@ -1,0 +1,31 @@
+name: Kobalt App · portada comercial 0.4
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experimentos/portada-kobalt-app/**'
+      - '.github/workflows/portada-kobalt-app.yml'
+permissions:
+  contents: read
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generar entrada universal
+        run: node experimentos/portada-kobalt-app/generar.cjs entrega
+      - name: Prueba navegador
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+          node experimentos/portada-kobalt-app/prueba.cjs entrega
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kobalt_App_0.4
+          path: entrega/
+          include-hidden-files: true
