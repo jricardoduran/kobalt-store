@@ -72,7 +72,7 @@ function acquire(bool $force=false): array {
 }
 function h($s): string {return htmlspecialchars((string)$s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function productUrl(string $id): string {return BASE.'producto/'.rawurlencode($id).'/';}
-function localUrl(string $id,string $identity): string {return BASE.'#/producto/'.rawurlencode($id).'?t='.rawurlencode($identity);}
+function localUrl(string $id,string $identity): string {return BASE.'#/producto/'.rawurlencode($id);}
 function price(array $p): string {return $p['precioCOP']===null?'Precio por consultar':'$'.number_format($p['precioCOP'],0,',','.').' COP';}
 function page(string $title,string $canonical,string $desc,string $content,array $ld=[]): void {
  header('Content-Type: text/html; charset=utf-8');

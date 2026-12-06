@@ -13,6 +13,7 @@ try{promote($dir,$m,$b);$s=cached($dir);need($s!==null&&$s['manifest']===$m,'Cac
  $p=$d['productos'][0];$_GET=['producto'=>$p['id']];ob_start();render($s);$html=ob_get_clean();need(str_contains($html,h($p['nombre']))&&str_contains($html,'application/ld+json')&&str_contains($html,h(localUrl($p['id'],$d['trayectoria']))),'HTML');
  $_GET=['formato'=>'sitemap'];ob_start();render($s);$xml=ob_get_clean();need(str_contains($xml,productUrl($p['id']))&&!str_contains($xml,'#/producto'),'Sitemap');
  $_GET=['formato'=>'json'];ob_start();render($s);$json=dec(ob_get_clean());need(count($json['productos'])===count($d['productos'])&&$json['productos'][0]['url']===productUrl($p['id']),'JSON');
+ need(localUrl($p['id'],$d['trayectoria'])===BASE.'#/producto/'.rawurlencode($p['id']),'Ruta local mínima');
  echo 'PASS: material, alteración, retroceso, promoción, HTML, sitemap, JSON'.PHP_EOL;
 }finally{foreach(glob($dir.'/*')?:[] as $f)unlink($f);rmdir($dir);}
 
