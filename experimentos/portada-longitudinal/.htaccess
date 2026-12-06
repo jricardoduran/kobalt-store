@@ -1,0 +1,8 @@
+DirectoryIndex index.php index.html
+RewriteEngine On
+# La instalación conserva exactamente las rutas históricas de las tiendas.
+RewriteRule ^@[a-z0-9][a-z0-9-]{0,62}/?$ index.html [L,NC]
+RewriteRule ^(?:sitemap\.xml|llms\.txt|corte\.json)$ index.php [L]
+<Files "portada-inicial.json">
+ Require all denied
+</Files>

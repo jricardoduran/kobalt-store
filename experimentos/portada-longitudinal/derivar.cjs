@@ -1,0 +1,7 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+(async()=>{const repo=path.resolve(__dirname,'../..'),p=path.join(repo,'portada'),src=fs.readFileSync(path.join(repo,'afiliados/medusa/index.html'),'utf8');const ctx=vm.createContext({crypto:crypto.webcrypto,TextEncoder,TextDecoder,structuredClone,console});ctx.window=ctx;
+vm.runInContext(src.slice(src.indexOf('<script>')+8,src.indexOf('const Localidad=')),ctx);const {N,A,R,T}=vm.runInContext('({N:Nucleo,A:Ambiente,R:Recursivo,T:TopologiaPosicional})',ctx);
+const b=fs.readFileSync(path.join(p,'topologia.k5b')),st=N.memoria();await N.restaurar(st,new Uint8Array(b),A.usar(N));const root=R.conectar(N,A,st),head=await root.head(),top=await T.abrir(root,head),v=(await top.resolver({q:[[],0,0],s:'all'})).resultados;assert(v.length===2&&v.every((x,i)=>x.objeto.emit&&x.ruta.length===1&&x.ruta[0][3]===i));const [html,js]=v.map(x=>x.objeto.emit);
+for(const h of [html,js])assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(p,'materiales',h))).digest('hex'),h);
+new vm.Script(fs.readFileSync(path.join(p,'materiales',js),'utf8'));fs.writeFileSync(path.join(p,'topologia.k5b.corte.json'),JSON.stringify({...head,html,js})+'\n');console.log('Portada reconocida',head)})().catch(e=>{console.error(e);process.exitCode=1});

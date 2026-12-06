@@ -1,0 +1,49 @@
+name: Kobalt App · portada longitudinal
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'portada/**'
+      - 'experimentos/portada-longitudinal/**'
+      - '.github/workflows/portada-longitudinal.yml'
+permissions:
+  contents: write
+concurrency:
+  group: kobalt-app-portada
+  cancel-in-progress: false
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Reconocer y derivar
+        run: |
+          node experimentos/portada-longitudinal/derivar.cjs
+          node experimentos/portada-longitudinal/generar.cjs entrega
+          php -l entrega/index.php
+          php -r 'define("APP_NEOSEO_LIBRARY",true); require "entrega/index.php"; $s=app_read("entrega/portada-inicial.json"); $html=app_compose(file_get_contents("entrega/index.html"),$s); if(!str_contains($html,"Creamos software")||!str_contains($html,"kipu-iniciador")||!str_contains(app_llms($s),"Mi barbería"))exit(1); echo "PHP OK\n";'
+      - name: Prueba navegador
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+          node experimentos/portada-longitudinal/prueba.cjs entrega
+      - name: Publicar descriptor derivado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add portada/topologia.k5b.corte.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "NeoSEO App: descriptor de portada reconocido"
+          git push origin HEAD:main
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kobalt_App_0.5
+          path: entrega/
+          include-hidden-files: true
