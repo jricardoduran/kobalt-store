@@ -28,7 +28,7 @@ jobs:
           node experimentos/portada-longitudinal/derivar.cjs
           node experimentos/portada-longitudinal/generar.cjs entrega
           php -l entrega/index.php
-          php -r 'define("APP_NEOSEO_LIBRARY",true); require "entrega/index.php"; $s=app_read("entrega/portada-inicial.json"); $html=app_compose(file_get_contents("entrega/index.html"),$s); if(!str_contains($html,"Creamos software")||!str_contains($html,"kipu-iniciador")||!str_contains(app_llms($s),"Mi barbería"))exit(1); echo "PHP OK\n";'
+          php -r 'define("APP_NEOSEO_LIBRARY",true); require "entrega/index.php"; $s=app_read("entrega/portada-inicial.json"); $html=app_compose(file_get_contents("entrega/index.html"),$s); if(!str_contains($html,"Tu negocio tiene sueños")||!str_contains($html,"kipu-iniciador")||!str_contains(app_llms($s),"Mi barbería"))exit(1); echo "PHP OK\n";'
       - name: Prueba navegador
         run: |
           npm install --no-save --package-lock=false playwright
