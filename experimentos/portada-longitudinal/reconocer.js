@@ -19,13 +19,18 @@ async function iniciarPortada(){
  async function adquirir(old){const c=await sync.adquirir(key,old,abrirPortada);if(!c)return old;const t=c.recognized;await material(t);await Localidad.exacto(c.digest,c.bytes);await Localidad.promover({id:t.head.cutHash,digest:c.digest},old?.v.id);return local()}
  let current=await local();if(!current)current=await adquirir(null);
  const {doc,js}=await material(current.t);
+ const sameSSR=document.documentElement.dataset.portadaSsrCorte===current.head.cutHash&&!!document.getElementById('configOpen');
+ if(!sameSSR){
  document.querySelectorAll('head title,head meta[name="description"],head link[rel="canonical"],head link[rel="alternate"],head link[rel="sitemap"],head script[type="application/ld+json"],#introEstilo').forEach(x=>x.remove());
  for(const n of doc.head.querySelectorAll('title,meta[name="description"],link[rel="canonical"],link[rel="alternate"],link[rel="sitemap"],style,script[type="application/ld+json"]'))document.head.append(document.importNode(n,true));
  document.body.replaceChildren(...[...doc.body.childNodes].map(n=>document.importNode(n,true)));
+ }
+ delete document.documentElement.dataset.portadaSsrCorte;
  const script=document.createElement('script'),u=URL.createObjectURL(new Blob([js],{type:'text/javascript'}));
  try{await new Promise((ok,no)=>{script.onload=ok;script.onerror=()=>no(Error('JS de portada no ejecutado'));script.src=u;document.head.append(script)})}finally{URL.revokeObjectURL(u)}
  document.documentElement.dataset.portadaCorte=current.head.cutHash;
- let pending=false;function activar(){if(pending&&!document.hidden&&!document.querySelector('dialog[open]'))location.reload()}
- sync.observar(key,async()=>{const next=await adquirir(await local());if(next.head.cutHash!==current.head.cutHash){pending=true;activar()}});
+ let pending=false,updating=false,reloading=false;
+ function activar(){if(pending&&!reloading&&!document.hidden&&!document.querySelector('dialog[open]')){pending=false;reloading=true;location.reload()}}
+ sync.observar(key,async()=>{if(updating||reloading)return;updating=true;try{const next=await adquirir(await local());if(next&&next.head.cutHash!==current.head.cutHash){pending=true;activar()}}finally{updating=false}});
  document.addEventListener('close',activar,true);document.addEventListener('visibilitychange',activar);sync.iniciar();
 }

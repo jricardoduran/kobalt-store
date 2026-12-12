@@ -1,0 +1,49 @@
+// El acceso local organiza la interfaz; no es autenticación de servidor.
+function configurarPortada(){
+ const $=id=>document.getElementById(id),dialog=$('appConfig'),form=$('configLogin'),area=$('configArea'),list=$('organizaciones'),refresh=$('configRefresh');let unlocked=false,epoch=0;
+ function lock(){epoch++;unlocked=false;area.hidden=true;form.hidden=false;form.reset();$('configError').hidden=true;$('configStatus').textContent='';list.replaceChildren();refresh.disabled=false}
+ async function cargar(){if(!unlocked)return;const e=++epoch;refresh.disabled=true;$('configStatus').textContent='Reconociendo directorio…';try{await Registro.portada();if(e===epoch&&unlocked)$('configStatus').textContent=list.querySelectorAll('a').length+' comercios reconocidos';}catch(err){if(e===epoch&&unlocked)$('configStatus').textContent='No se pudo actualizar el directorio: '+(err?.message||err?.name||'sin conexión');}finally{if(e===epoch)refresh.disabled=false;if(!unlocked)list.replaceChildren()}}
+ $('configOpen').onclick=()=>{lock();dialog.showModal();$('configUser').focus()};
+ $('configClose').onclick=()=>dialog.close();dialog.addEventListener('close',lock);
+ dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+ form.onsubmit=e=>{e.preventDefault();if($('configUser').value.trim().toUpperCase()!=='ADMIN'||$('configPassword').value!=='12345'){$('configError').hidden=false;$('configPassword').value='';$('configPassword').focus();return}unlocked=true;form.reset();form.hidden=true;area.hidden=false;cargar()};
+ refresh.onclick=cargar;$('configLock').onclick=()=>{lock();$('configUser').focus()};
+}
+
+configurarPortada();
+
+// Lluvia de código verde en la pantalla del portátil del robot.
+function lluviaDeCodigo(){
+ const cv=document.getElementById('codigoLluvia');if(!cv||!cv.getContext)return;
+ const ctx=cv.getContext('2d'),scene=cv.closest('.scene'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(!ctx||!scene||reduce)return;
+ const chars='01{}[]()<>=;:+-*/&|!?$#%アイウエオカキクケコサシスセソタチツテトナニヌネノ'.split('');
+ let w=0,h=0,fs=10,cols=0,drops=[],raf=0,last=0,inView=true,ready=false;
+ const pick=()=>chars[Math.random()*chars.length|0];
+ function size(){const r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);if(r.width<10||r.height<10)return false;w=r.width;h=r.height;cv.width=Math.round(w*d);cv.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0);fs=Math.max(8,Math.round(w/22));cols=Math.ceil(w/fs);drops=Array.from({length:cols},()=>Math.random()*-h/fs);ctx.fillStyle='#07130D';ctx.fillRect(0,0,w,h);ctx.font='600 '+fs+'px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';ctx.textBaseline='top';return true}
+ function paso(){ctx.fillStyle='rgba(7,19,13,.11)';ctx.fillRect(0,0,w,h);for(let i=0;i<cols;i++){const y=drops[i]*fs;if(y>=0){ctx.fillStyle='#2BEA7A';ctx.fillText(pick(),i*fs,y-fs);ctx.fillStyle='#D6FFE4';ctx.fillText(pick(),i*fs,y)}drops[i]++;if(y>h&&Math.random()>.96)drops[i]=Math.random()*-6}}
+ function frame(t){raf=requestAnimationFrame(frame);if(t-last<55)return;last=t;paso()}
+ function start(){if(ready&&inView&&!document.hidden&&!reduce&&!raf)raf=requestAnimationFrame(frame)}
+ function stop(){cancelAnimationFrame(raf);raf=0}
+ function preparar(){stop();ready=size();if(!ready)return;scene.classList.add('rain-on');for(let i=0;i<45;i++)paso();start()}
+ if('ResizeObserver' in window)new ResizeObserver(preparar).observe(cv);else preparar();
+ if('IntersectionObserver' in window)new IntersectionObserver(([e])=>{inView=e.isIntersecting;inView?start():stop()}).observe(cv);
+ document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+}
+try{lluviaDeCodigo()}catch(e){}
+
+(function(){
+ const demos={"tienda":["Mi tienda","Catálogo y pedidos","Añadir al pedido","Producto añadido al pedido de ejemplo."],"barberia":["Mi barbería","Agenda de citas","Reservar 10:00","Cita de ejemplo seleccionada a las 10:00."],"restaurante":["Mi restaurante","Menú digital","Añadir almuerzo","Almuerzo añadido al pedido de ejemplo."],"taller":["Mi taller","Órdenes de trabajo","Crear orden","Orden de ejemplo creada."],"ferreteria":["Mi ferretería","Cotizaciones","Cotizar materiales","Cotización de ejemplo preparada."],"inmobiliaria":["Mi inmobiliaria","Vitrina de propiedades","Solicitar visita","Solicitud de visita de ejemplo creada."],"belleza":["Mi salón de belleza","Servicios y agenda","Elegir servicio","Servicio de ejemplo seleccionado."],"consultorio":["Mi consultorio","Agenda de servicios","Elegir horario","Horario de ejemplo seleccionado."],"proyecto":["Mi proyecto","Herramientas a medida","Crear tarea","Tarea de ejemplo creada."]};
+ const $=id=>document.getElementById(id),dialog=$('demoDialog');let active=null;
+ function open(key){if(!Object.prototype.hasOwnProperty.call(demos,key))return;active=demos[key];$('demoTitle').textContent=active[1];$('demoAction').textContent=active[2];$('demoAction').disabled=false;$('demoResult').textContent='Listo para explorar.';if(!dialog.open)dialog.showModal();}
+ document.querySelectorAll('[data-demo]').forEach(el=>el.addEventListener('click',()=>open(el.dataset.demo)));
+ $('demoClose').addEventListener('click',()=>dialog.close());dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+ $('demoAction').addEventListener('click',()=>{if(active){$('demoResult').textContent=active[3];$('demoAction').disabled=true}});
+ $('demoReset').addEventListener('click',()=>{if(active){$('demoResult').textContent='Listo para explorar.';$('demoAction').disabled=false}});
+ const q=new URLSearchParams(location.search),sector=(q.get('sector')||'').toLowerCase(),pec=q.get('pec')||'';
+ if(Object.prototype.hasOwnProperty.call(demos,sector)&&/^[0-9]{1,12}$/.test(pec)){
+   $('pecContext').hidden=false;$('pecTitle').textContent=demos[sector][0]+' · enlace '+pec;
+   $('pecText').textContent='Ejemplo contextual. Este código todavía no está asociado a un comercio registrado.';
+   $('pecDemo').addEventListener('click',()=>open(sector));
+ }
+})();

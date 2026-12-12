@@ -43,7 +43,7 @@ const intro='</head><body><main id="intro" style="font:16px system-ui;max-width:
 js=js.replace("document.title=doc.title;","document.getElementById('introEstilo')?.remove();document.title=doc.title;");
 fs.writeFileSync(path.join(out,'index.html'),head.replace('</head>','')+intro+js+'</script></body></html>');
 fs.copyFileSync(path.join(legacy,'.htaccess'),path.join(out,'.htaccess'));
-fs.writeFileSync(path.join(out,'resolvedor.js'),get('resolvedor.js').replace('Entrada universal 0.3.','Entrada universal 0.5.'));
+fs.writeFileSync(path.join(out,'resolvedor.js'),get('resolvedor.js').replace('Entrada universal 0.3.','Entrada universal 0.7.'));
 console.log('UNIVERSAL GENERADO '+JSON.stringify({files:fs.readdirSync(out),bytes:fs.statSync(path.join(out,'index.html')).size,sourceSha:crypto.createHash('sha256').update(source).digest('hex')}));
 
 for(const n of ['index.php','.htaccess','robots.txt'])fs.copyFileSync(path.join(__dirname,n),path.join(out,n));

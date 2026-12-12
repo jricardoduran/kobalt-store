@@ -35,7 +35,7 @@ function app_snapshot(bool $force=false): array {
 function app_compose(string $seed,array $s): string {
  $s=app_verify($s);$start=strpos($seed,'<script id="kipu-iniciador">');$end=strrpos($seed,'</script>');app_need($start!==false&&$end!==false&&$end>$start,'Iniciador inválido');
  preg_match('~<meta http-equiv="Content-Security-Policy"[^>]+>~',$seed,$csp);app_need(isset($csp[0]),'CSP');
- $html=$s['html'];app_need(str_contains($html,'<head>'),'Head');
+ $html=str_replace('<html lang="es">','<html lang="es" data-portada-ssr-corte="'.$s['manifest']['cutHash'].'">',$s['html']);app_need(str_contains($html,'<head>'),'Head');
  return str_replace('</body>',substr($seed,$start,$end+9-$start).'</body>',str_replace('<head>','<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'.$csp[0],$html));
 }
 function app_llms(array $s): string {
