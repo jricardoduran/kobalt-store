@@ -1,0 +1,41 @@
+;(async function(){
+'use strict';
+const $=id=>document.getElementById(id), dialog=$('lead'), form=$('partners-form'), fields=$('preguntas'), status=$('form-status'), submit=$('submit');
+let snapshot,questions=[],pending=null,sending=false;
+const message=(text,error=false)=>{status.textContent=text;status.hidden=!text;status.classList.toggle('error',error)};
+function pendingDB(){return new Promise((ok,no)=>{const r=indexedDB.open('kobalt-partners-intenciones',1);r.onupgradeneeded=()=>r.result.createObjectStore('pendientes');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function pendingOp(mode,value){const d=await pendingDB();try{return await new Promise((ok,no)=>{const t=d.transaction('pendientes',mode),s=t.objectStore('pendientes'),r=mode==='readonly'?s.get('actual'):value===null?s.delete('actual'):s.put(value,'actual');t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)})}finally{d.close()}}
+function control(q){
+ const label=document.createElement('label');label.className='field'+(['nombre','whatsapp','programa','instagram','ciudad','consentimiento'].includes(q.entidad)?' full':'');label.dataset.key=q.entidad;
+ let input;
+ if(q.tipo==='seleccion'){input=document.createElement('select');const empty=document.createElement('option');empty.value='';empty.textContent='Selecciona una opción';input.append(empty);for(const option of JSON.parse(q.opciones)){const x=document.createElement('option');x.value=option;x.textContent=option;input.append(x)}}
+ else{input=document.createElement('input');input.type=q.tipo==='booleano'?'checkbox':q.tipo==='numero'?'number':q.tipo==='telefono'?'tel':'text';if(q.tipo==='numero'){input.min=String(q.minimo);input.max=String(q.maximo);input.inputMode='numeric'}if(q.tipo==='telefono'){input.inputMode='tel';input.autocomplete='tel';input.placeholder='Ej. 300 123 4567'}if(q.entidad==='nombre')input.autocomplete='name';if(q.entidad==='instagram')input.placeholder='@usuario (opcional)';if(q.tipo==='booleano')label.classList.add('check')}
+ input.name=q.entidad;input.id='campo-'+q.entidad;input.required=Boolean(q.obligatorio);if(q.maxlongitud)input.maxLength=q.maxlongitud;
+ const text=document.createElement('span');text.textContent=q.etiqueta;
+ if(q.tipo==='booleano')label.append(input,text);else label.append(text,input);
+ if(q.ayuda){const small=document.createElement('small');small.textContent=q.ayuda;label.append(small)}return label;
+}
+function conditional(){for(const q of questions){const legacy=q.entidad==='programa'&&!q.depende,dependency=q.depende||(legacy?'estudios':null);if(!dependency)continue;const label=fields.querySelector('[data-key="'+q.entidad+'"]'),input=label?.querySelector('input,select');if(!label||!input)continue;const allowed=legacy?['Universidad','Técnico o tecnológico','Colegio']:JSON.parse(q.valoresPermitidos||'[]'),show=allowed.includes(form.elements[dependency]?.value||'');label.hidden=!show;input.disabled=!show;input.required=show&&Boolean(q.obligatorio||q.obligatorioSiVisible||legacy);if(!show)input.value=''}}
+async function load(){
+ const reference=window.KipuWeb.referencias.find(x=>x.trajectory);if(!reference)throw Error('No hay una referencia al formulario');
+ snapshot=await window.KipuWeb.abrirReferencia(reference);questions=(await snapshot.preguntar({op:'filas',tabla:'Pregunta'})).sort((a,b)=>a.orden-b.orden);
+ if(!questions.length)throw Error('El formulario no contiene preguntas');
+ const config=await snapshot.preguntar({op:'fila',tabla:'Configuracion',entidad:'envio'});if(!config?.url)throw Error('No hay un mecanismo de recepción configurado');
+ snapshot.url=config.url;fields.replaceChildren(...questions.map(control));conditional();
+ pending=await pendingOp('readonly');if(pending){message('Hay un envío pendiente de confirmación. Puedes reintentarlo sin duplicarlo.');submit.textContent='Reintentar envío';for(const el of form.elements)if(el!==submit)el.disabled=true;const discard=document.createElement('button');discard.type='button';discard.className='later';discard.textContent='Descartar la copia pendiente';discard.id='descartar';discard.onclick=async()=>{await pendingOp('readwrite',null);pending=null;discard.remove();for(const el of form.elements)el.disabled=false;conditional();submit.textContent='Enviar y conocer la propuesta →';message('Se descartó la copia de este dispositivo. Si ya se había recibido, la solicitud puede existir.');};form.append(discard)}
+}
+function show(){if(!dialog.open)dialog.showModal()}
+function close(){if(dialog.open)dialog.close()}
+document.querySelectorAll('[data-open-form]').forEach(b=>b.addEventListener('click',show));document.querySelectorAll('[data-close-form]').forEach(b=>b.addEventListener('click',close));
+form.addEventListener('input',()=>{form.dataset.dirty='1';conditional()});form.addEventListener('change',conditional);
+async function send(){
+ if(sending||!pending)return;sending=true;submit.disabled=true;message('Enviando y verificando tu solicitud…');
+ try{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);let response;try{response=await fetch(pending.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pending.body),signal:controller.signal})}finally{clearTimeout(timer)}const data=await response.json();if(!response.ok||data.ok!==true||data.id!==pending.body.id)throw Error(data.error||'No se recibió una confirmación');await pendingOp('readwrite',null);pending=null;form.dataset.dirty='0';form.hidden=true;$('success').hidden=false;message('')}
+ catch(e){message('Aún no se ha confirmado el envío. La copia está guardada en este dispositivo; puedes reintentarlo. '+(e.name==='AbortError'?'La conexión tardó demasiado.':e.message),true);submit.textContent='Reintentar envío'}finally{sending=false;submit.disabled=false}
+}
+form.addEventListener('submit',async event=>{event.preventDefault();if(pending){await send();return}conditional();if(!form.reportValidity())return;const data={};for(const q of questions){const x=form.elements[q.entidad];if(!x||x.disabled)continue;data[q.entidad]=x.type==='checkbox'?x.checked:x.type==='number'?Number(x.value):x.value.trim()}
+ const phone=String(data.whatsapp||'').replace(/[^0-9+]/g,'');if(!/^\+?[0-9]{10,15}$/.test(phone)){message('Revisa tu número de WhatsApp; debe tener entre 10 y 15 dígitos.',true);form.elements.whatsapp.focus();return}data.whatsapp=phone;
+ try{pending={url:snapshot.url,body:{id:crypto.randomUUID(),corte:snapshot.head.cutHash,respuestas:data,website:''}};await pendingOp('readwrite',pending);await send()}catch(e){pending=null;message('No fue posible guardar el envío en este dispositivo. No se ha enviado.',true)}
+});
+try{await load();show()}catch(e){submit.disabled=true;message('No fue posible abrir el formulario: '+e.message,true);show()}
+})();
