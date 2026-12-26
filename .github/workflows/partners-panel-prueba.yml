@@ -1,4 +1,4 @@
-name: Comprobar panel PHP de Partners
+name: Comprobar panel PNR de Partners
 on:
   push:
     branches: [codex/partners-panel-prueba]
@@ -9,5 +9,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Verificar PHP y exportaciones
-        run: bash partners-panel-prueba/prueba-panel.sh partners-panel-prueba
+      - name: Verificar primer acceso y exportaciones
+        run: python3 partners-panel-prueba/prueba-panel-pnr.py partners-panel-prueba/panel-pnr-plantilla.php
