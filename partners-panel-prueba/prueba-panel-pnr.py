@@ -105,7 +105,10 @@ def main():
                 raw = records[0].read_text(); rec = json.loads(raw)
                 assert rec['version']=='PNR/0.2.0' and len(rec['negative'])==2 and len(rec['verifier'])==64
                 assert a not in raw and b not in raw and setup not in raw
-                anonymous = client(); assert b'Configura tu acceso' not in request(anonymous, url)[1]
+                anonymous = client(); anonymous_page = request(anonymous, url)[1].decode()
+                assert 'Accede a tus registros' in anonymous_page
+                repeated = {'csrf':csrf(anonymous_page), 'action':'setup', 'setup_code':setup, 'secret_a':a, 'confirm_a':a, 'secret_b':b}
+                assert 'configuración inicial ya está cerrada' in request(anonymous, url, repeated)[1].decode()
                 token = csrf(text)
                 status, out, _ = request(c, url+'?export=json'); assert status == 200 and json.loads(out)['registros'][0]['respuestas']['programa']=='=2+2'
                 status, out, _ = request(c, url+'?export=csv'); assert status == 200
@@ -120,6 +123,13 @@ def main():
                 assert status==200 and 'clave o la llave no coinciden' in data.decode()
                 status, data, _=request(c,url,{'csrf':token,'action':'login','secret_a':a,'secret_b':b})
                 assert status==200 and 'Personas interesadas' in data.decode()
+                for _ in range(5):
+                    other=client(); pg=request(other,url)[1].decode()
+                    failed={'csrf':csrf(pg),'action':'login','secret_a':a+'x','secret_b':b}
+                    assert 'clave o la llave no coinciden' in request(other,url,failed)[1].decode()
+                other=client(); pg=request(other,url)[1].decode()
+                blocked={'csrf':csrf(pg),'action':'login','secret_a':a,'secret_b':b}
+                assert 'Demasiados intentos' in request(other,url,blocked)[1].decode()
                 # La ausencia o alteración de la historia de acceso no debe reabrir el alta.
                 os.chmod(records[0],0o600); records[0].write_text(raw+' ')
                 status, data, _=request(c,url); assert status==503 and b'Configura tu acceso' not in data
@@ -129,6 +139,32 @@ def main():
                 status, data, _=request(c,url); assert status==503 and b'Configura tu acceso' not in data
                 shutil.rmtree(private)
                 status, data, _=request(c,url); assert status==503 and not private.exists()
+                # La ruta predeterminada queda fuera de DOCUMENT_ROOT.
+                port2=unused_port(); url2=f'http://127.0.0.1:{port2}/panel.php'
+                env2=dict(env); env2.pop('KOBALT_PARTNERS_DATA_DIR')
+                php2=subprocess.Popen(['php','-S',f'127.0.0.1:{port2}','-t',str(web)],env=env2,stdout=log,stderr=log)
+                try:
+                    for _ in range(100):
+                        try: status, data, _=request(client(),url2); break
+                        except urllib.error.URLError: time.sleep(.1)
+                    else: raise AssertionError('El segundo PHP no inició')
+                    assert status==200 and 'Configura tu acceso' in data.decode()
+                    stores=[p for p in base.glob('.kobalt-partners-*') if p.is_dir()]
+                    assert len(stores)==1 and not stores[0].is_relative_to(web)
+                finally:
+                    php2.terminate(); php2.wait(timeout=5)
+                # Se rechaza una ruta explícita dentro de la raíz pública.
+                port3=unused_port(); url3=f'http://127.0.0.1:{port3}/panel.php'
+                env3=dict(env, KOBALT_PARTNERS_DATA_DIR=str(web/'no-publicar'))
+                php3=subprocess.Popen(['php','-S',f'127.0.0.1:{port3}','-t',str(web)],env=env3,stdout=log,stderr=log)
+                try:
+                    for _ in range(100):
+                        try: status, data, _=request(client(),url3); break
+                        except urllib.error.URLError: time.sleep(.1)
+                    else: raise AssertionError('El tercer PHP no inició')
+                    assert status==503 and not (web/'no-publicar').exists()
+                finally:
+                    php3.terminate(); php3.wait(timeout=5)
                 print('PNR: alta única, código de instalación, dos secretos, sesión, datos privados, CSV/JSON y fallo cerrado verificados.')
             finally:
                 php.terminate()
