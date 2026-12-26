@@ -1,0 +1,13 @@
+name: Comprobar panel PHP de Partners
+on:
+  push:
+    branches: [codex/partners-panel-prueba]
+permissions:
+  contents: read
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar PHP y exportaciones
+        run: bash partners-panel-prueba/prueba-panel.sh partners-panel-prueba

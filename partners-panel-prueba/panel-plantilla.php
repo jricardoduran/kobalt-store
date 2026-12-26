@@ -1,0 +1,136 @@
+<?php
+declare(strict_types=1);
+/* Panel de solo lectura para la trayectoria privada de Kobalt Partners. */
+const PARTNERS_ENDPOINT = 'https://kobalt-partners.jricardoduran.workers.dev/admin/respuestas';
+const PARTNERS_SALT = '__PANEL_SALT__';
+const PARTNERS_PASSWORD_HASH = '__PANEL_PASSWORD_HASH__';
+const PARTNERS_BEARER = '__PANEL_BEARER__';
+
+header('Cache-Control: no-store, no-cache, must-revalidate, private, max-age=0');
+header('Pragma: no-cache');
+header('X-Robots-Tag: noindex, nofollow, noarchive');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
+header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+
+$https = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && strtolower((string)$_SERVER['HTTPS']) !== 'off';
+$local = getenv('KOBALT_LOCAL_TEST') === '1' && in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
+if (!$https && !$local) { http_response_code(403); exit('Abre este panel mediante HTTPS.'); }
+if (strpos(PARTNERS_BEARER, '__PANEL_') === 0) { http_response_code(503); exit('El panel aún no está configurado.'); }
+
+ini_set('display_errors', '0');
+ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
+session_name('kobalt_partners_panel');
+session_set_cookie_params(['lifetime'=>0,'path'=>'/','secure'=>!$local,'httponly'=>true,'samesite'=>'Strict']);
+if (!session_start()) { http_response_code(503); exit('No fue posible iniciar la sesión.'); }
+if (empty($_SESSION['csrf'])) { $_SESSION['csrf'] = bin2hex(random_bytes(32)); }
+$csrf = (string)$_SESSION['csrf'];
+$now = time();
+if (!empty($_SESSION['auth']) && ($now - (int)($_SESSION['last'] ?? 0)) > 1800) { unset($_SESSION['auth']); }
+if (!empty($_SESSION['auth'])) { $_SESSION['last'] = $now; }
+$error = '';
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    if (!isset($_POST['csrf']) || !hash_equals($csrf, (string)$_POST['csrf'])) { http_response_code(403); exit('La sesión expiró. Recarga la página.'); }
+    $action = (string)($_POST['action'] ?? '');
+    if ($action === 'logout') { $_SESSION = []; session_destroy(); header('Location: '.basename((string)$_SERVER['SCRIPT_NAME'])); exit; }
+    if ($action === 'login') {
+        $password = (string)($_POST['password'] ?? '');
+        if ($now < (int)($_SESSION['blocked_until'] ?? 0)) { $error = 'Espera unos minutos antes de intentarlo de nuevo.'; }
+        elseif (strlen($password) <= 256 && hash_equals(PARTNERS_PASSWORD_HASH, hash_pbkdf2('sha256', $password, PARTNERS_SALT, 210000, 64, false))) {
+            session_regenerate_id(true); $_SESSION['auth'] = true; $_SESSION['last'] = $now; $_SESSION['attempts'] = 0; $_SESSION['csrf'] = bin2hex(random_bytes(32));
+            header('Location: '.basename((string)$_SERVER['SCRIPT_NAME'])); exit;
+        } else {
+            $_SESSION['attempts'] = (int)($_SESSION['attempts'] ?? 0) + 1;
+            if ($_SESSION['attempts'] >= 5) { $_SESSION['blocked_until'] = $now + 600; $_SESSION['attempts'] = 0; }
+            usleep(350000); $error = 'La contraseña no coincide.';
+        }
+    }
+}
+function h($value): string { return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+function displayValue($value): string {
+    if (is_bool($value)) { return $value ? 'Sí' : 'No'; }
+    if ($value === null) { return ''; }
+    if (is_scalar($value)) { return (string)$value; }
+    $json = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    return $json === false ? '' : $json;
+}
+function csvValue($value): string {
+    $text = displayValue($value);
+    return preg_match('/^[\x00-\x20]*[=+\-@\t\r]/u', $text) === 1 ? "'".$text : $text;
+}
+function dateColombia($value): string {
+    try { return (new DateTimeImmutable((string)$value))->setTimezone(new DateTimeZone('America/Bogota'))->format('d/m/Y g:i a'); }
+    catch (Throwable $e) { return (string)$value; }
+}
+function whatsappUrl($value): string {
+    $digits = preg_replace('/\D+/', '', (string)$value) ?? '';
+    if (strlen($digits) === 10) { $digits = '57'.$digits; }
+    return preg_match('/^[0-9]{10,15}$/D', $digits) ? 'https://wa.me/'.$digits.'?text='.rawurlencode('Hola, te escribimos de Kobalt Partners.') : '';
+}
+function fetchTrajectory(): array {
+    if (!function_exists('curl_init')) { throw new RuntimeException('El servidor necesita la extensión cURL de PHP.'); }
+    $ch = curl_init(PARTNERS_ENDPOINT);
+    if ($ch === false) { throw new RuntimeException('No se pudo iniciar la consulta.'); }
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER=>true,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_CONNECTTIMEOUT=>10,CURLOPT_TIMEOUT=>30,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_HTTPHEADER=>['Accept: application/json','Authorization: Bearer '.PARTNERS_BEARER]]);
+    $body = curl_exec($ch); $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+    if (!is_string($body) || $status !== 200 || strlen($body) > 8000000) { throw new RuntimeException('No fue posible consultar los registros. Inténtalo nuevamente.'); }
+    $data = json_decode($body, true);
+    if (!is_array($data) || ($data['ok'] ?? false) !== true || !isset($data['registros']) || !is_array($data['registros'])) { throw new RuntimeException('La respuesta recibida no es válida.'); }
+    return $data;
+}
+$labels = ['nombre'=>'Nombre','whatsapp'=>'WhatsApp','edad'=>'Edad','estudios'=>'Estudios','programa'=>'Carrera o grado','ciudad'=>'Ciudad','instagram'=>'Instagram','consentimiento'=>'Autorización'];
+$authenticated = !empty($_SESSION['auth']); $data = null; $records = [];
+if ($authenticated) {
+    try { $data = fetchTrajectory(); $records = $data['registros']; }
+    catch (Throwable $e) { $error = $e->getMessage(); }
+}
+if ($authenticated && $data !== null && isset($_GET['export'])) {
+    $format = (string)$_GET['export']; $stamp = (new DateTimeImmutable('now', new DateTimeZone('America/Bogota')))->format('Y-m-d_Hi');
+    if ($format === 'json') {
+        header('Content-Type: application/json; charset=utf-8'); header('Content-Disposition: attachment; filename="kobalt-partners-'.$stamp.'.json"');
+        echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT); exit;
+    }
+    if ($format === 'csv') {
+        header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="kobalt-partners-'.$stamp.'.csv"');
+        $columns = array_keys($labels);
+        foreach ($records as $row) { foreach (($row['respuestas'] ?? []) as $key=>$value) { if (!in_array((string)$key, $columns, true)) { $columns[] = (string)$key; } } }
+        $stream = fopen('php://output', 'wb'); echo "\xEF\xBB\xBF";
+        fputcsv($stream, array_merge(['Fecha Colombia','ID','Corte','Disponible'], array_map(static function($k) use ($labels) { return $labels[$k] ?? $k; }, $columns)), ';', '"', '');
+        foreach ($records as $row) {
+            $values = [dateColombia($row['fecha'] ?? ''),$row['id'] ?? '',$row['corte'] ?? '',!empty($row['disponible']) ? 'Sí' : 'No'];
+            foreach ($columns as $key) { $values[] = $row['respuestas'][$key] ?? ''; }
+            fputcsv($stream, array_map('csvValue', $values), ';', '"', '');
+        }
+        fclose($stream); exit;
+    }
+    http_response_code(400); exit('Formato no disponible.');
+}
+usort($records, static function($a,$b) { return strcmp((string)($b['fecha'] ?? ''), (string)($a['fecha'] ?? '')); });
+header('Content-Type: text/html; charset=utf-8');
+?>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Registros · Kobalt Partners</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fb;color:#172540;font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:inherit}button,input{font:inherit}.wrap{max-width:1080px;margin:auto;padding:26px 20px 70px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:850;letter-spacing:-.04em;display:flex;gap:9px;align-items:center}.logo{display:grid;place-items:center;width:32px;height:32px;background:#2e4fd3;color:white;border-radius:10px}.brand small{font-size:10px;letter-spacing:.12em;color:#778399}.logout{border:0;background:none;color:#5b6880;cursor:pointer}.heading{margin:55px 0 25px}.tag{font-size:11px;letter-spacing:.13em;font-weight:800;color:#4162ce}.heading h1{font-size:clamp(32px,5vw,46px);letter-spacing:-.055em;line-height:1.1;margin:8px 0}.muted{color:#718096}.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:24px 0}.search{flex:1;min-width:210px;border:1px solid #d8e0eb;border-radius:12px;padding:12px 14px;background:white}.btn{display:inline-flex;justify-content:center;align-items:center;padding:11px 15px;border:0;border-radius:11px;background:#e9edfa;color:#304cbd;text-decoration:none;font-weight:750;cursor:pointer}.btn.primary{background:#3155dd;color:#fff}.btn.wa{background:#e4f8e9;color:#12663f}.cards{display:grid;gap:13px}.card,.empty,.error,.login{background:white;border:1px solid #e4e9f1;border-radius:18px;padding:22px}.cardtop{display:flex;justify-content:space-between;align-items:start;gap:10px}.card h2{font-size:20px;letter-spacing:-.035em;margin:0}.date{font-size:12px;color:#77849a}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin:19px 0}.item strong{display:block;color:#7b8798;font-size:11px;text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px}.item span{overflow-wrap:anywhere}.id{color:#8a96a8;font:11px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}.error{color:#983b30;background:#fff1ed;border-color:#f3d4ca;margin:20px 0}.login{max-width:440px;margin:14vh auto 0;padding:32px}.login h1{font-size:30px;letter-spacing:-.05em;margin:18px 0 8px}.login label{display:block;font-weight:750;margin-top:24px}.login input{width:100%;padding:13px;border:1px solid #d2dce9;border-radius:11px;margin:7px 0 12px}.login .btn{width:100%}.login small{display:block;color:#8390a2;margin-top:18px}.additional{margin:13px 0;color:#586a83}.additional summary{cursor:pointer;font-weight:700}.additional ul{padding-left:20px}@media(max-width:700px){.heading{margin-top:38px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:20px 14px 45px}.card{padding:18px}.toolbar .btn{flex:1}.cardtop{align-items:start}}
+</style></head><body><main class="wrap">
+<?php if (!$authenticated): ?>
+<section class="login"><div class="brand"><span class="logo">K</span>KOBALT <small>PARTNERS</small></div><h1>Accede a tus registros.</h1><p class="muted">Consulta las personas interesadas en Kobalt Partners.</p>
+<?php if ($error !== ''): ?><p class="error" role="alert"><?=h($error)?></p><?php endif; ?>
+<form method="post"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="login"><label for="password">Contraseña del panel</label><input id="password" name="password" type="password" autocomplete="current-password" required autofocus><button class="btn primary" type="submit">Entrar al panel →</button></form><small>Acceso privado para el equipo de Kobalt.</small></section>
+<?php else: ?>
+<header class="top"><div class="brand"><span class="logo">K</span>KOBALT <small>PARTNERS</small></div><form method="post"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="action" value="logout"><button class="logout" type="submit">Cerrar sesión</button></form></header>
+<div class="heading"><span class="tag">TU COMUNIDAD</span><h1>Personas interesadas.</h1><p class="muted">Consulta los registros y conversa con cada persona por WhatsApp.</p></div>
+<?php if ($error !== ''): ?><p class="error" role="alert"><?=h($error)?></p><?php else: ?>
+<p><strong><?=count($records)?></strong> <?=count($records) === 1 ? 'registro recibido' : 'registros recibidos'?></p>
+<div class="toolbar"><input id="search" class="search" type="search" placeholder="Buscar por nombre, ciudad o estudio" aria-label="Buscar registros"><a class="btn" href="?export=csv">Exportar CSV</a><a class="btn" href="?export=json">Exportar JSON</a></div>
+<div class="cards" id="cards"><?php if (!$records): ?><div class="empty">Todavía no hay registros.</div><?php endif; ?>
+<?php foreach ($records as $row): $answers=is_array($row['respuestas'] ?? null) ? $row['respuestas'] : []; $phone=whatsappUrl($answers['whatsapp'] ?? ''); ?>
+<article class="card"><div class="cardtop"><div><h2><?=h($answers['nombre'] ?? 'Registro sin datos disponibles')?></h2><span class="date"><?=h(dateColombia($row['fecha'] ?? ''))?> · Colombia</span></div><?php if ($phone !== ''): ?><a class="btn wa" href="<?=h($phone)?>" target="_blank" rel="noopener noreferrer">Escribir ↗</a><?php endif; ?></div>
+<?php if (empty($row['disponible'])): ?><p class="muted">La información de este registro no está disponible.</p><?php else: ?>
+<div class="grid"><?php foreach (['whatsapp','edad','estudios','programa','ciudad','instagram','consentimiento'] as $field): if (!array_key_exists($field,$answers)) continue; ?><div class="item"><strong><?=h($labels[$field])?></strong><span><?=h(displayValue($answers[$field]))?></span></div><?php endforeach; ?></div>
+<?php $extras=array_diff_key($answers,$labels); if ($extras): ?><details class="additional"><summary>Otros datos</summary><ul><?php foreach ($extras as $key=>$value): ?><li><strong><?=h($key)?>:</strong> <?=h(displayValue($value))?></li><?php endforeach; ?></ul></details><?php endif; ?>
+<?php endif; ?><div class="id">Registro <?=h($row['id'] ?? '')?></div></article><?php endforeach; ?></div>
+<p id="none" class="muted" hidden>No encontramos registros con esa búsqueda.</p>
+<script>const q=document.getElementById('search'),cards=[...document.querySelectorAll('.card')],empty=document.getElementById('none');q.addEventListener('input',()=>{const s=q.value.trim().toLocaleLowerCase('es');let n=0;for(const card of cards){const show=card.textContent.toLocaleLowerCase('es').includes(s);card.hidden=!show;if(show)n++}empty.hidden=n!==0||!s});</script>
+<?php endif; ?><?php endif; ?></main></body></html>
