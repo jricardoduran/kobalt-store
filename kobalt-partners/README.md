@@ -8,4 +8,4 @@ El navegador persiste los bytes antes de reconocer y utilizar. Las actualizacion
 
 La huella de un material comprueba su identidad respecto a la referencia; no autoriza por sí sola a quien la publica. Utiliza únicamente trayectorias y materiales de origen confiable: el JavaScript referido se ejecuta en el origen que aloja el iniciador.
 
-La versión inicial del servicio admite exclusivamente el corte del formulario publicado. La evolución coordinada del formulario público y de la historia privada con respuestas requiere una publicación autorizada y una proyección pública que no contenga datos personales; no está automatizada en esta versión.
+El servicio reconoce el corte vigente y el primer corte compatible, para no interrumpir una inscripción iniciada antes de la actualización. La evolución coordinada del formulario público y de la historia privada con respuestas requiere una publicación autorizada y una proyección pública que no contenga datos personales; no está automatizada en esta versión.
