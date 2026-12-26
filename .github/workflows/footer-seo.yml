@@ -1,0 +1,37 @@
+name: Kobalt Store · recursos de máquina en configuración
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'experimentos/footer-seo/**'
+      - '.github/workflows/footer-seo.yml'
+permissions:
+  contents: write
+concurrency:
+  group: kobalt-store-footer-seo
+  cancel-in-progress: false
+jobs:
+  extender:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Extender trayectoria mediante API de Kipu
+        run: node experimentos/footer-seo/extender.cjs
+      - name: Verificar material generado
+        run: |
+          set -euo pipefail
+          test -s .footer-seo-result.json
+          node -e "const fs=require('fs'); const r=JSON.parse(fs.readFileSync('.footer-seo-result.json')); if(r.html===r.oldHtml||r.js===r.oldJs) process.exit(1);"
+          node --check experimentos/footer-seo/extender.cjs
+      - name: Publicar extensión append-only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add laboratorio-topologia-estricta/topologia.k5b laboratorio-topologia-estricta/topologia.k5b.corte.json laboratorio-topologia-estricta/materiales/ .footer-seo-result.json
+          git commit -m "Kobalt Store: mover recursos SEO a configuración"
+          git push origin HEAD:main
